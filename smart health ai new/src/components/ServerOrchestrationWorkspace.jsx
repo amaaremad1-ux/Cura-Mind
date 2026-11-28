@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Badge, Panel } from './ui/index.js';
 import { useAppData } from '../context/AppDataContext.jsx';
+import { DATA_MODES } from '../lib/dataStore.js';
 import {
   cancelServerExecution,
   getOrchestrationIntegrations,
@@ -55,6 +56,7 @@ function errorText(error) {
 
 export default function ServerOrchestrationWorkspace() {
   const appData = useAppData();
+  const serverMode = appData.dataMode === DATA_MODES.SERVER;
   const [integrations, setIntegrations] = useState([]);
   const [catalog, setCatalog] = useState(null);
   const [executions, setExecutions] = useState([]);
@@ -64,9 +66,10 @@ export default function ServerOrchestrationWorkspace() {
   const [busyExecutionId, setBusyExecutionId] = useState(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const loading = catalog === null && !error;
+  const loading = serverMode && catalog === null && !error;
 
   const refresh = useCallback(async () => {
+    if (!serverMode) return false;
     try {
       const [integrationResult, catalogResult, executionResult, workflowResult] = await Promise.all([
         getOrchestrationIntegrations(),
@@ -83,11 +86,11 @@ export default function ServerOrchestrationWorkspace() {
       setError(errorText(cause));
       return false;
     }
-  }, []);
+  }, [serverMode]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (serverMode) void refresh();
+  }, [refresh, serverMode]);
 
   const defaultText = useMemo(
     () => JSON.stringify(
@@ -102,6 +105,10 @@ export default function ServerOrchestrationWorkspace() {
     event.preventDefault();
     setError('');
     setNotice('');
+    if (!serverMode) {
+      setError('Server mode is required to queue a backend execution.');
+      return;
+    }
     let parameters;
     try {
       parameters = JSON.parse(parametersText ?? defaultText);
@@ -125,6 +132,10 @@ export default function ServerOrchestrationWorkspace() {
   const run = async (executionId) => {
     setError('');
     setNotice('');
+    if (!serverMode) {
+      setError('Server mode is required to run a backend execution.');
+      return;
+    }
     setBusyExecutionId(executionId);
     try {
       const result = await runServerExecution(executionId);
@@ -139,6 +150,10 @@ export default function ServerOrchestrationWorkspace() {
 
   const cancel = async (executionId) => {
     setError('');
+    if (!serverMode) {
+      setError('Server mode is required to cancel a backend execution.');
+      return;
+    }
     try {
       const result = await cancelServerExecution(executionId);
       setNotice(result.cancel_requested ? 'Cancellation requested; the server will stop between steps.' : 'Queued execution cancelled.');
@@ -159,6 +174,11 @@ export default function ServerOrchestrationWorkspace() {
           The existing OMNI console remains browser-local. This workspace executes only the registered server plans below.
           Document text extraction and model inference are not performed by this backend.
         </p>
+        {!serverMode ? (
+          <div role="status" className="mt-3 rounded-lg border border-[var(--warn)] p-3 text-sm text-[var(--warn)]">
+            Server mode is disabled. No backend catalog or execution request will be sent.
+          </div>
+        ) : null}
         {error ? <div role="alert" className="mt-3 rounded-lg border border-[var(--bad)] p-3 text-sm text-[var(--bad)]">{error}</div> : null}
         {notice ? <div role="status" className="mt-3 rounded-lg border border-[var(--border)] p-3 text-sm">{notice}</div> : null}
       </Panel>

@@ -4,6 +4,7 @@ import {
   analyzeFile,
   answerFileQuestion,
   compactAnalysis,
+  datasetQualityReport,
   describeTable,
   extractDocxFromXml,
   imageDimensions,
@@ -95,6 +96,15 @@ describe('ZIP reader', () => {
     const zip = await readZip(new Uint8Array([1, 2, 3, 4]));
     expect(zip.entries).toEqual([]);
     expect(zip.errors[0]).toMatch(/too small/i);
+  });
+
+  it('rejects traversal paths before exposing archive entries', async () => {
+    const zip = await readZip(makeZip([
+      { name: '../../evil.txt', data: 'unsafe' },
+    ]));
+
+    expect(zip.entries).toEqual([]);
+    expect(zip.errors.some((error) => /unsafe archive path/i.test(error))).toBe(true);
   });
 });
 
@@ -215,6 +225,22 @@ describe('file analysis', () => {
     expect(analysis.tables[0].rowCount).toBe(3);
     expect(analysis.tables[0].columns[1].mean).toBe(77.0333);
     expect(analysis.digest).toMatch(/^[a-f0-9]{64}$/);
+    expect(analysis.datasetQuality.status).toBe('computed');
+  });
+
+  it('reports real target and leakage risks without training or imputation', () => {
+    const report = datasetQualityReport([
+      ['patient_id', 'admission_date', 'readmission', 'value'],
+      ['p1', '2026-01-01', '1', '10'],
+      ['p1', '2026-01-02', '0', '12'],
+      ['p2', '2026-01-03', '1', '11'],
+    ], { name: 'cohort.csv' });
+
+    expect(report.status).toBe('computed');
+    expect(report.targetCandidates.map((column) => column.name)).toContain('readmission');
+    expect(report.duplicates).toBe(0);
+    expect(report.leakageWarnings.join(' ')).toMatch(/patient-level grouping/i);
+    expect(report.leakageWarnings.join(' ')).toMatch(/chronological/i);
   });
 
   it('inspects JSON structure and text', async () => {

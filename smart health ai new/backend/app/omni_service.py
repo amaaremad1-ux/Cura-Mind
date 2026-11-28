@@ -553,7 +553,9 @@ def _plan_with_llm(
                 "Choose the minimum necessary tools from the registered list. For a general biomedical or "
                 "scientific question where a direct evidence-backed answer + literature search suffices, "
                 "use at most ['literature.search'] or [] (direct_answer=true). Do NOT invoke multiple "
-                "agents for a simple question.\n\n"
+                "agents for a simple question. Never route an attached-file request or a named/unspecified "
+                "dataset to uci.evidence. Use uci.evidence only when the current request explicitly "
+                "names UCI, Diabetes 130, or 130 US Hospitals.\n\n"
                 f"Registered tools:\n{tool_list}\n\n"
                 "Return strict JSON with keys: "
                 "intent (string), direct_answer (boolean), needs_literature (boolean), "
@@ -767,7 +769,17 @@ def run_omni_turn(
             or re.search(r"\b(pubmed|europe pmc|literature|research|papers?|studies|guideline)\b", effective_text, re.I)
         ) and not client_results
         tools: list[str] = []
-        if re.search(r"\buci\b|diabetes 130|readmission dataset", effective_text, re.I):
+        explicit_uci_fallback = bool(
+            re.search(r"\buci\b|diabetes\s*130|130\s*(?:us\s*)?hospitals", effective_text, re.I)
+        )
+        named_dataset_fallback = bool(
+            re.search(
+                r"\b(mimic[- ]?iv?|physionet|iris|titanic|mnist|brats|chexpert|ukbb|uk\s+biobank|kaggle)\b",
+                effective_text,
+                re.I,
+            )
+        )
+        if explicit_uci_fallback and not named_dataset_fallback:
             tools.append("uci.evidence")
         elif re.search(r"\bcompare.*models?|model registry", effective_text, re.I):
             tools.append("models.compare")
@@ -784,6 +796,31 @@ def run_omni_turn(
             "agent": "literature" if needs_lit else "governance",
             "rationale": "Deterministic routing fallback.",
         }
+
+    # Source-aware guard: UCI evidence is valid only for an explicit UCI
+    # request. Attached files and named or unspecified datasets must not inherit
+    # hardcoded UCI evidence.
+    explicit_uci = bool(
+        re.search(r"\buci\b|diabetes\s*130|130\s*(?:us\s*)?hospitals", effective_text, re.I)
+    )
+    named_dataset = bool(
+        re.search(
+            r"\b(mimic[- ]?iv?|physionet|iris|titanic|mnist|brats|chexpert|ukbb|uk\s+biobank|kaggle)\b",
+            effective_text,
+            re.I,
+        )
+    )
+    if plan is not None and (
+        (has_files and not explicit_uci)
+        or named_dataset
+        or ("dataset" in effective_text.lower() and not explicit_uci)
+    ):
+        filtered = [
+            tool_id
+            for tool_id in (plan.get("recommended_tools") or [])
+            if tool_id not in {"uci.evidence", "models.compare"}
+        ]
+        plan = {**plan, "recommended_tools": filtered}
 
     # 3. Execute backend tools that were not already executed on client
     combined_results = list(client_results)

@@ -331,6 +331,96 @@ export function describeTable(matrix, { name = 'Table', headerRow = true } = {})
   };
 }
 
+/**
+ * Produce a transparent dataset-quality report from a parsed tabular matrix.
+ * It reports possible leakage risks and target columns; it does not train,
+ * impute, split or claim predictive validity.
+ */
+export function datasetQualityReport(matrix, { name = 'Dataset' } = {}) {
+  const table = describeTable(matrix, { name, headerRow: true });
+  if (!table.rowCount) {
+    return {
+      name,
+      status: 'insufficient-data',
+      rowCount: 0,
+      columns: [],
+      duplicates: 0,
+      targetCandidates: [],
+      leakageWarnings: ['No data rows were available for a leakage assessment.'],
+      limitations: table.limitations,
+    };
+  }
+
+  const targetPattern = /\b(outcome|target|label|class|readmission|diagnosis|status|event)\b/i;
+  const patientPattern = /\b(patient|subject|participant|person|member|mrn|encounter)[_-]?(id|number|nbr)?\b/i;
+  const temporalPattern = /(?:^|[_\s-])(date|time|timestamp|admission|discharge|visit|event[_-]?date|created[_-]?at)(?:$|[_\s-])/i;
+
+  const targetCandidates = table.columns
+    .filter((column) => targetPattern.test(column.name))
+    .map((column) => ({
+      name: column.name,
+      type: column.type,
+      unique: column.unique,
+      missingRate: column.missingRate,
+    }));
+
+  const leakageWarnings = [];
+  for (const column of table.columns) {
+    if (patientPattern.test(column.name)) {
+      leakageWarnings.push(`"${column.name}" is patient/group-like. Use patient-level grouping to prevent leakage across splits.`);
+    }
+    if (temporalPattern.test(column.name)) {
+      leakageWarnings.push(`"${column.name}" is temporal. Use chronological or event-aware splitting to prevent future-information leakage.`);
+    }
+  }
+  if (!leakageWarnings.length) {
+    leakageWarnings.push('No obvious patient/group or temporal identifier was detected; this does not prove that leakage is absent.');
+  }
+
+  const outliers = [];
+  for (const column of table.columns) {
+    if (column.type !== 'number') continue;
+    const values = table.rows
+      .map((row) => parseNumber(row[column.name]))
+      .filter((value) => value !== null);
+    if (values.length < 4) continue;
+    const sorted = [...values].sort((a, b) => a - b);
+    const q1 = median(sorted.slice(0, Math.floor(sorted.length / 2)));
+    const upperHalf = sorted.slice(Math.ceil(sorted.length / 2));
+    const q3 = median(upperHalf);
+    if (q1 === null || q3 === null) continue;
+    const iqr = q3 - q1;
+    const low = q1 - 1.5 * iqr;
+    const high = q3 + 1.5 * iqr;
+    const count = values.filter((value) => value < low || value > high).length;
+    if (count) outliers.push({ column: column.name, count, method: '1.5 x IQR', low: round(low), high: round(high) });
+  }
+
+  return {
+    name,
+    status: 'computed',
+    rowCount: table.rowCount,
+    columnCount: table.columnCount,
+    duplicates: table.duplicates,
+    columns: table.columns,
+    correlations: table.correlations,
+    targetCandidates,
+    outliers,
+    leakageWarnings,
+    missingness: table.columns
+      .filter((column) => column.missing > 0)
+      .map((column) => ({
+        column: column.name,
+        missing: column.missing,
+        missingRate: column.missingRate,
+      })),
+    limitations: [
+      ...table.limitations,
+      'This report is exploratory. It does not establish model validity, causality or a clinically appropriate target.',
+    ],
+  };
+}
+
 /* ------------------------------------------------------------------ */
 /* DOCX                                                                */
 /* ------------------------------------------------------------------ */
@@ -683,6 +773,7 @@ export async function analyzeFile(file, { maxChars = MAX_TEXT } = {}) {
       if (ext === 'csv' || ext === 'tsv') {
         const parsed = parseDelimited(text, { delimiter: ext === 'tsv' ? '\t' : undefined });
         analysis.tables = [describeTable(parsed.rows, { name: file.name })];
+        analysis.datasetQuality = datasetQualityReport(parsed.rows, { name: file.name });
         analysis.structure = { delimiter: parsed.delimiter, detectedRows: parsed.rows.length, truncated: text.length > maxChars };
       } else {
         analysis.pages = text.split(/\r?\n/).map((line, index) => ({ page: index + 1, text: line, label: `line ${index + 1}` }));

@@ -59,6 +59,19 @@ export async function readZip(input) {
   const entries = [];
   const errors = [];
   let cursor = centralOffset;
+  const maxEntries = 1000;
+  const maxEntryBytes = 20 * 1024 * 1024;
+  const maxTotalBytes = 100 * 1024 * 1024;
+  const maxExpansionRatio = 100;
+  let totalBytes = 0;
+
+  if (entryCount > maxEntries) {
+    return {
+      entries: [],
+      errors: [`ZIP has ${entryCount} entries; the safety limit is ${maxEntries}.`],
+      truncated: true,
+    };
+  }
 
   for (let index = 0; index < entryCount; index += 1) {
     if (cursor + 46 > bytes.byteLength || view.getUint32(cursor, true) !== SIG_CENTRAL) {
@@ -82,6 +95,30 @@ export async function readZip(input) {
     }
     const name = new TextDecoder('utf-8').decode(bytes.subarray(nameStart, nameEnd));
     cursor = nameEnd + extraLength + commentLength;
+
+    const normalizedName = name.replace(/\\/g, '/');
+    const unsafePath =
+      name.includes('\0')
+      || normalizedName.startsWith('/')
+      || /^[a-zA-Z]:/.test(normalizedName)
+      || normalizedName.split('/').some((segment) => segment === '..');
+    if (unsafePath) {
+      errors.push(`Entry "${name}" was rejected because it uses an unsafe archive path.`);
+      continue;
+    }
+    if (uncompressedSize > maxEntryBytes) {
+      errors.push(`Entry "${name}" exceeds the ${maxEntryBytes / 1024 / 1024} MB per-entry limit.`);
+      continue;
+    }
+    if (method === 8 && compressedSize > 0 && uncompressedSize / compressedSize > maxExpansionRatio) {
+      errors.push(`Entry "${name}" exceeds the safety decompression ratio.`);
+      continue;
+    }
+    if (totalBytes + uncompressedSize > maxTotalBytes) {
+      errors.push(`The archive exceeds the ${maxTotalBytes / 1024 / 1024} MB decompressed-content limit.`);
+      break;
+    }
+    totalBytes += uncompressedSize;
 
     if (name.endsWith('/')) continue;
 
@@ -107,6 +144,14 @@ export async function readZip(input) {
           : null;
       if (!data) {
         errors.push(`Entry "${name}" uses unsupported compression method ${method}.`);
+        continue;
+      }
+      if (data.byteLength > maxEntryBytes) {
+        errors.push(`Entry "${name}" exceeds the ${maxEntryBytes / 1024 / 1024} MB per-entry limit after decompression.`);
+        continue;
+      }
+      if (uncompressedSize > 0 && data.byteLength !== uncompressedSize) {
+        errors.push(`Entry "${name}" has inconsistent decompressed size metadata.`);
         continue;
       }
       entries.push({ name, data, method, compressedSize, size: uncompressedSize });

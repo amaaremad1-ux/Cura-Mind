@@ -188,4 +188,72 @@ describe('OMNI uploaded-file tool', () => {
     expect(turn.results[0].status).toBe('insufficient-data');
     expect(turn.results[0].summary).toMatch(/No file analyses are stored/i);
   });
+
+  it('keeps explicit UCI evidence possible when files are attached', async () => {
+    const turn = await runOmniTurn({
+      text: 'Show the UCI Diabetes 130 readmission evidence',
+      appData: fileAppData,
+      fileIds: ['file-labs'],
+    });
+
+    expect(turn.intent).toBe('uci-evidence');
+    expect(turn.results[0].toolId).toBe('uci.evidence');
+  });
+
+  it('does not substitute UCI evidence for an uploaded CSV question', async () => {
+    const turn = await runOmniTurn({
+      text: 'What is the mean of the uploaded CSV?',
+      appData: fileAppData,
+      fileIds: ['file-labs'],
+    });
+
+    expect(turn.intent).toBe('files');
+    expect(turn.results[0].toolId).toBe('files.analyze');
+  });
+
+  it('does not route another named dataset or an unspecified dataset to UCI', async () => {
+    const named = await runOmniTurn({
+      text: 'Analyze the MIMIC-IV dataset',
+      appData,
+    });
+    const unspecified = await runOmniTurn({
+      text: 'Analyze this dataset',
+      appData,
+    });
+
+    expect(named.results.map((result) => result.toolId)).not.toContain('uci.evidence');
+    expect(unspecified.results.map((result) => result.toolId)).not.toContain('uci.evidence');
+  });
+
+  it('invalidates UCI routing after a topic switch', async () => {
+    const turn = await runOmniTurn({
+      text: 'Now summarize this uploaded Excel file',
+      appData: fileAppData,
+      fileIds: ['file-labs'],
+      conversation: [
+        { id: 'u-uci', role: 'user', text: 'Show the UCI readmission evidence' },
+        { id: 'a-uci', role: 'assistant', summary: 'UCI held-out metrics were shown.' },
+      ],
+    });
+
+    expect(turn.intent).toBe('files');
+    expect(turn.results[0].toolId).toBe('files.analyze');
+  });
+
+  it('enforces UCI source validation at the tool boundary', async () => {
+    const uploaded = await executeTool(
+      'uci.evidence',
+      { appData: fileAppData, fileIds: ['file-labs'] },
+      { text: 'What is the mean of this uploaded CSV?', fileIds: ['file-labs'], source: 'uploaded-files' },
+    );
+    expect(uploaded.ok).toBe(false);
+    expect(uploaded.error).toMatch(/uploaded-file request/i);
+
+    const malformed = await executeTool(
+      'uci.evidence',
+      { appData: fileAppData },
+      { text: 'Show UCI evidence', fileIds: ['missing-id'], source: 'uci' },
+    );
+    expect(malformed.ok).toBe(true);
+  });
 });

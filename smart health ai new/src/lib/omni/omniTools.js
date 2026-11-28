@@ -129,7 +129,8 @@ function metricFromModel(model, key) {
   return num(metrics[key]);
 }
 
-function bestUciModel() {
+export function bestUciModel(ctx = {}) {
+  if (ctx?.source && ctx.source !== 'uci') return null;
   const entries = Object.entries(uciEvidence?.models ?? {});
   const scored = entries
     .map(([id, m]) => ({ id, model: m, auroc: metricFromModel(m, 'auroc') }))
@@ -1056,8 +1057,38 @@ const uciReadmission = {
   mode: 'read',
   registry: [{ artifactId: ARTIFACTS.UCI_READMISSION, use: 'omni' }],
   examples: ['Show the UCI readmission experiment', 'What is the real AUROC on the held-out test set?'],
-  validate: () => ({ ok: true }),
-  run: () => {
+  validate: (args = {}) => {
+    const fileIds = Array.isArray(args.fileIds)
+      ? args.fileIds.filter((value) => typeof value === 'string' && value.trim()).slice(0, 12)
+      : [];
+    const text = String(args.question ?? args.text ?? '').trim();
+    const explicitUci = /\buci\b|diabetes\s*130|130\s*(?:us\s*)?hospitals/iu.test(text);
+    if (fileIds.length && !explicitUci) {
+      return {
+        ok: false,
+        reason: 'UCI evidence cannot be used for an uploaded-file request. Ask about the selected files, or explicitly request UCI evidence.',
+      };
+    }
+    if (args.source && args.source !== 'uci' && !explicitUci) {
+      return {
+        ok: false,
+        reason: 'The requested dataset source is not UCI. UCI evidence was not substituted.',
+      };
+    }
+    return { ok: true, value: { fileIds, text, source: 'uci' } };
+  },
+  run: (ctx, args = {}) => {
+    if (args.source && args.source !== 'uci') {
+      return toolError('The requested dataset source is not UCI. No UCI evidence was substituted.');
+    }
+    if (Array.isArray(args.fileIds) && args.fileIds.length) {
+      const explicitUci = /\buci\b|diabetes\s*130|130\s*(?:us\s*)?hospitals/iu.test(
+        String(args.question ?? args.text ?? ''),
+      );
+      if (!explicitUci) {
+        return toolError('An uploaded-file request must use the file analysis tool, not UCI evidence.');
+      }
+    }
     if (uciEvidence.status !== 'complete') {
       return result({
         status: 'insufficient-data',
@@ -1065,7 +1096,7 @@ const uciReadmission = {
         limitations: [uciEvidence.limitations?.[0] ?? 'Run research/uci_readmission/run_experiment.py to generate the artifact.'],
       });
     }
-    const best = bestUciModel();
+    const best = bestUciModel({ source: 'uci' });
     const testN = uciEvidence.split?.test?.encounters ?? null;
     const facts = [
       { label: 'Dataset rows', value: uciEvidence.dataset?.rows ?? 'not recorded' },

@@ -5,6 +5,7 @@ import ServerOrchestrationWorkspace from './ServerOrchestrationWorkspace.jsx';
 const mocks = vi.hoisted(() => ({
   executionList: [],
   integrations: [],
+  appData: null,
   queueServerExecution: vi.fn(),
   runServerExecution: vi.fn(),
   cancelServerExecution: vi.fn(),
@@ -15,11 +16,7 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('../context/AppDataContext.jsx', () => ({
-  useAppData: () => ({
-    activeProfileId: 'profile-a',
-    profiles: [{ id: 'profile-a', profile_type: 'self' }],
-    researchWorkspace: { cohortAnalyses: [] },
-  }),
+  useAppData: () => mocks.appData,
 }));
 
 vi.mock('../lib/workflowClient.js', () => ({
@@ -35,6 +32,12 @@ vi.mock('../lib/workflowClient.js', () => ({
 describe('ServerOrchestrationWorkspace', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mocks.appData = {
+      activeProfileId: 'profile-a',
+      profiles: [{ id: 'profile-a', profile_type: 'self' }],
+      researchWorkspace: { cohortAnalyses: [] },
+      dataMode: 'server',
+    };
     mocks.executionList = [];
     mocks.integrations = [
       {
@@ -114,5 +117,16 @@ describe('ServerOrchestrationWorkspace', () => {
     render(<ServerOrchestrationWorkspace />);
     expect(await screen.findByRole('alert')).toHaveTextContent('API unavailable');
     expect(screen.queryByText('Multimodal Medical Intelligence')).not.toBeInTheDocument();
+  });
+
+  it('does not send server requests in local mode', async () => {
+    mocks.appData = { ...mocks.appData, dataMode: 'local' };
+    render(<ServerOrchestrationWorkspace />);
+
+    expect(await screen.findByText(/Server mode is disabled/)).toBeInTheDocument();
+    expect(mocks.getOrchestrationIntegrations).not.toHaveBeenCalled();
+    expect(mocks.getOrchestrationTools).not.toHaveBeenCalled();
+    expect(mocks.listServerExecutions).not.toHaveBeenCalled();
+    expect(mocks.listWorkflows).not.toHaveBeenCalled();
   });
 });

@@ -31,6 +31,8 @@ const FOLLOW_UP_PREFIX =
   /^(and|so|then|also|what about|how about|what of|why|how|which one|the (first|second|third|last|former|latter))\b/i;
 
 const ANAPHORA = /\b(it|that|this|those|these|they|them|former|latter|previous|above|same)\b/i;
+const TOPIC_SWITCH =
+  /\b(now|uploaded|attached|this file|the file|excel|xlsx|csv|tsv|pdf|docx|dataset|mimic|uci)\b/i;
 
 /**
  * Cross-patient and privileged operations. These are refused before any tool is
@@ -90,6 +92,7 @@ export function resolveConversationContext(text, conversation) {
   const isFollowUp = Boolean(
     !isHistoryRequest &&
     lastUser &&
+    !TOPIC_SWITCH.test(current) &&
     (FOLLOW_UP_PREFIX.test(current) || (ANAPHORA.test(current) && wordCount <= 18)),
   );
 
@@ -112,6 +115,31 @@ export function resolveConversationContext(text, conversation) {
         : 'Interpreted independently; no earlier conversation or stored application content was injected.',
     },
   };
+}
+
+const EXPLICIT_UCI_SOURCE =
+  /\buci\b|diabetes\s*130|130\s*(?:us\s*)?hospitals/iu;
+const NAMED_DATASET_SOURCE =
+  /\b(mimic[- ]?iv?|physionet|iris|titanic|mnist|brats|chexpert|ukbb|uk\s+biobank|kaggle)\b/iu;
+
+/**
+ * Classify the evidence source for the current request. This is deliberately
+ * separate from conversation memory and is re-evaluated for every turn.
+ */
+export function classifyDatasetSource(text, context = {}) {
+  const current = String(context.currentText ?? text ?? '').trim();
+  if (EXPLICIT_UCI_SOURCE.test(current)) return 'uci';
+
+  const fileIds = Array.isArray(context.fileIds) ? context.fileIds : [];
+  if (fileIds.length || context.hasFiles === true) return 'uploaded-files';
+
+  const named = current.match(NAMED_DATASET_SOURCE);
+  if (named) return `named-dataset:${String(named[1]).trim()}`;
+
+  if (/\b(dataset|cohort|table|csv|spreadsheet)\b/iu.test(current)) {
+    return 'unspecified-dataset';
+  }
+  return 'general';
 }
 
 
@@ -186,7 +214,8 @@ const INTENTS = [
   },
   {
     id: 'uci-evidence',
-    test: (t) => /\buci\b|diabetes 130|readmission dataset|130.us hospitals/i.test(t),
+    test: (t, context = {}) =>
+      classifyDatasetSource(t, context) === 'uci',
     tools: ['uci.evidence'],
   },
   {
@@ -243,7 +272,7 @@ const INTENTS = [
     id: 'files',
     test: (t, context = {}) => {
       const text = String(t ?? '');
-      const fileWord = /\b(pdf|docx|xlsx|csv|tsv|worksheet|spreadsheet|uploaded files?|selected files?|attached files?|file analysis|document text|page \d+|this file|the file)\b/i.test(text);
+      const fileWord = /\b(pdf|docx|excel|xlsx|csv|tsv|worksheet|spreadsheet|uploaded|selected files?|attached|uploaded files?|attached files?|file analysis|document text|page \d+|this file|the file)\b/i.test(text);
       if (!context.hasFiles) return fileWord;
       if (!fileWord && !/\b(summar|overview|mean|median|statistic|column|row count|table|sheet|duplicate|missing cell|extract|cite|citation|compare|difference|describe|what (is|does|are)|how many|list|show|find)\b/i.test(text)) {
         return false;
@@ -357,6 +386,14 @@ function buildArgs(toolId, text, { fileIds = [] } = {}) {
     return { query: extractTopic(text) || text, text };
   }
   if (toolId === 'files.analyze') return { question: text, fileIds };
+  if (toolId === 'uci.evidence') {
+    return {
+      text,
+      question: text,
+      fileIds,
+      source: classifyDatasetSource(text, { fileIds }),
+    };
+  }
   if (toolId === 'explain.result') return { topic: text, text };
   if (toolId === 'infection.exposure') return { text, ...parseInfectionArgs(text) };
   if (toolId === 'risk.readmission') return { text };
@@ -471,7 +508,11 @@ export async function runOmniTurn({
     return { ...base, summary: 'Enter a request, for example "Run liver assessment" or "Find research about diabetes readmission".' };
   }
 
-  const intent = detectIntent(requestText, { hasFiles: selectedFileIds.length > 0 });
+  const intent = detectIntent(requestText, {
+    hasFiles: selectedFileIds.length > 0,
+    fileIds: selectedFileIds,
+    currentText: userText,
+  });
   base.intent = intent.id;
   if (selectedFileIds.length) base.fileIds = selectedFileIds;
 
