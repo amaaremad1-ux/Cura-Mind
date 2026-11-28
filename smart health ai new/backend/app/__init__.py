@@ -1,6 +1,7 @@
-"""Smart Health AI Backend - Package Init."""
+"""Smart Health AI Backend package.
 
-from .main import app
+Keep package initialization side-effect free: importing ``app.main`` from here
+creates a circular import when FastAPI loads ``app.main`` as its entrypoint.
+"""
 
-__all__ = ["app"]
 __version__ = "0.1.0"
