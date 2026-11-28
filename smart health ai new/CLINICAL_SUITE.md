@@ -21,3 +21,12 @@ The 13-suite navigation is preserved. The following audit distinguishes real cal
 ## Clinical Boundary
 
 No module is cleared for diagnosis or treatment. Live medical decisions require authorized clinical workflows, validated models, complete provenance and clinician review.
+
+## Implemented Capability Translation
+
+- **Longitudinal traceability:** the patient timeline and report envelope preserve entity-level source references, observed dates and normalization status.
+- **Structured documentation:** SOAP editing now starts as an empty clinician draft, may populate from recorded chart fields, validates all sections and saves a `needs_human_review` envelope.
+- **Clinical report integrity:** the report uses supplied active-profile and laboratory records rather than named synthetic patient/biomarker fallbacks; missing data is disclosed.
+- **Human review:** draft content is never described as signed or clinically approved.
+- **Reproducible export:** existing Markdown/JSON/print exporters serialize the report envelope and retain limitations and provenance.
+- **Monitoring boundary:** synthetic vitals are explicitly labeled as demo data and are not substituted for real monitoring.

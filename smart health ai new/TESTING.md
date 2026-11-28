@@ -2,7 +2,7 @@
 
 ## Executed in This Checkpoint
 
-- Frontend: 41 Vitest files / 233 tests passed.
+- Frontend: 43 Vitest files / 236 tests passed.
 - Backend: 71 pytest tests passed.
 - Playwright: 3 Chromium smoke tests passed.
 - Production frontend build passed.
@@ -11,6 +11,8 @@
 - Targeted file/archive safety tests passed.
 - Targeted dataset/statistics tests passed.
 - Targeted OMNI workspace mode tests passed.
+- SOAP draft and report export tests passed.
+- Clinical report component test passed.
 
 ## Not Executed
 

@@ -3,7 +3,6 @@ import { Badge, StatCard, ProtoTag } from '../components/ui/index.js';
 import Icon from '../components/icons.jsx';
 import MedicalDisclaimer from '../components/MedicalDisclaimer.jsx';
 import { useAppData } from '../context/AppDataContext.jsx';
-import { patient, biomarkers } from '../data/patientData.js';
 import { buildProfileHealthSnapshot } from '../lib/healthAggregation.js';
 import { fabRiskIndex } from '../lib/fabRiskIndex.js';
 import { liveReadingFor } from '../lib/liveVitals.js';
@@ -77,11 +76,11 @@ export default function ClinicalReportPDF() {
       <div className="stat-grid" style={{ marginBottom: 20 }}>
         <StatCard
           label="Subject Name"
-          value={activeProfile?.name || patient.name}
+          value={activeProfile?.name || 'No active patient'}
           unit=""
           tone="info"
           icon={<Icon name="user" size={20} />}
-          note={`ID: ${activeProfile?.id || patient.id}`}
+          note={`ID: ${activeProfile?.id || 'Not recorded'}`}
         />
         <StatCard
           label="FAB Risk Index"
@@ -97,7 +96,7 @@ export default function ClinicalReportPDF() {
           unit="Lead II"
           tone="good"
           icon={<Icon name="activity" size={20} />}
-          note={`SpO2: ${live.spo2}%`}
+          note={`Synthetic/demo · SpO2: ${live.spo2}%`}
         />
         <StatCard
           label="Blood Pressure"
@@ -105,7 +104,7 @@ export default function ClinicalReportPDF() {
           unit="mmHg"
           tone="warn"
           icon={<Icon name="heart" size={20} />}
-          note="Borderline range"
+          note="Synthetic/demo vital"
         />
       </div>
 
@@ -126,20 +125,20 @@ export default function ClinicalReportPDF() {
               Clinical Health & Risk Consultation Summary
             </h2>
             <div style={{ fontSize: 12, color: 'var(--ink-400)' }}>
-              Northside Family Medicine · Department of Clinical Intelligence
+              Research report draft · no clinical approval
             </div>
           </div>
           <div style={{ textAlign: 'right', fontSize: 12, color: 'var(--ink-300)' }}>
             <div><strong>Report Date:</strong> {new Date().toLocaleDateString()}</div>
-            <div><strong>Attending:</strong> Dr. Amara Okafor, MD</div>
+            <div><strong>Attending:</strong> Not recorded</div>
           </div>
         </div>
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, background: 'var(--surface-2)', padding: '12px 16px', borderRadius: 6, marginBottom: 20, fontSize: 13 }}>
-          <div><span style={{ color: 'var(--ink-400)' }}>Patient:</span> <strong>{activeProfile?.name || patient.name}</strong></div>
-          <div><span style={{ color: 'var(--ink-400)' }}>Age / Sex:</span> <strong>{activeProfile?.age || patient.age}y · {activeProfile?.sex || patient.sex}</strong></div>
-          <div><span style={{ color: 'var(--ink-400)' }}>BMI:</span> <strong>{patient.bmi} kg/m²</strong></div>
-          <div><span style={{ color: 'var(--ink-400)' }}>Record ID:</span> <strong>{patient.id}</strong></div>
+          <div><span style={{ color: 'var(--ink-400)' }}>Patient:</span> <strong>{activeProfile?.name || 'Not recorded'}</strong></div>
+          <div><span style={{ color: 'var(--ink-400)' }}>Age / Sex:</span> <strong>{activeProfile?.age != null ? `${activeProfile.age}y` : 'Age not recorded'} · {activeProfile?.sex || 'Sex not recorded'}</strong></div>
+          <div><span style={{ color: 'var(--ink-400)' }}>BMI:</span> <strong>{activeProfile?.heightCm && activeProfile?.weightKg ? `${(activeProfile.weightKg / ((activeProfile.heightCm / 100) ** 2)).toFixed(1)} kg/m²` : 'Not recorded'}</strong></div>
+          <div><span style={{ color: 'var(--ink-400)' }}>Record ID:</span> <strong>{activeProfile?.id || 'Not recorded'}</strong></div>
         </div>
         <div style={{ marginBottom: 24 }}>
           <h3 style={{ margin: '0 0 8px 0', fontSize: 15, color: 'var(--ink-100)', borderBottom: '1px solid var(--line)', paddingBottom: 4 }}>
@@ -172,31 +171,28 @@ export default function ClinicalReportPDF() {
               </tr>
             </thead>
             <tbody>
-              {biomarkers.map((b) => (
-                <tr key={b.id}>
-                  <td><strong>{b.name}</strong></td>
-                  <td>{b.value} {b.unit}</td>
-                  <td style={{ color: 'var(--ink-400)' }}>{b.reference}</td>
-                  <td>
-                    <Badge tone={b.status === 'borderline' ? 'warn' : b.status === 'elevated' ? 'bad' : 'good'}>
-                      {b.status.toUpperCase()}
-                    </Badge>
-                  </td>
+              {bloodTests.length ? bloodTests.map((lab) => (
+                <tr key={lab.id || `${lab.name}-${lab.date}`}>
+                  <td><strong>{lab.name || 'Not recorded'}</strong></td>
+                  <td>{lab.value != null ? `${lab.value} ${lab.unit || ''}` : 'Not recorded'}</td>
+                  <td style={{ color: 'var(--ink-400)' }}>{lab.referenceRange || lab.reference || 'Not recorded'}</td>
+                  <td><Badge tone="neutral">{lab.validationStatus || 'pending-human-review'}</Badge></td>
                 </tr>
-              ))}
+              )) : (
+                <tr><td colSpan={4}>No active-profile laboratory observations were supplied.</td></tr>
+              )}
             </tbody>
           </table>
         </div>
 
         <div>
           <h3 style={{ margin: '0 0 8px 0', fontSize: 15, color: 'var(--ink-100)', borderBottom: '1px solid var(--line)', paddingBottom: 4 }}>
-            3. Attending Physician Recommendations
+            3. Clinical Review Actions
           </h3>
-          <ul style={{ margin: 0, paddingLeft: 20, fontSize: 13, color: 'var(--ink-200)', lineHeight: 1.6 }}>
-            <li>Metformin 500 mg daily with evening meal to mitigate progression from prediabetes.</li>
-            <li>Maintain dietary sodium reduction (&lt;2g/day) with weekly home blood pressure surveillance.</li>
-            <li>Schedule 12-week comprehensive metabolic follow-up and HbA1c re-testing.</li>
-          </ul>
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-200)', lineHeight: 1.6 }}>
+            No treatment recommendation is generated by this report. A clinician must verify the source records,
+            assess completeness and uncertainty, and document any next steps independently.
+          </p>
         </div>
 
       </div>

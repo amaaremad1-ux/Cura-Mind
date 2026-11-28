@@ -137,7 +137,7 @@ Documented:
 
 ## Current Full Verification
 
-- Vitest: 41 test files, 233 tests passed.
+- Vitest: 43 test files, 236 tests passed.
 - pytest: 71 tests passed.
 - Playwright: 3 Chromium smoke tests passed.
 - Production frontend build: passed.
@@ -160,9 +160,28 @@ Continue implementation of the remaining clinical-suite, evidence graph, ML and 
 
 ## Final Verification for This Checkpoint
 
-- Vitest: 41 test files / 233 tests passed.
+- Vitest: 43 test files / 236 tests passed.
 - pytest: 71 tests passed.
 - Playwright: 3 Chromium smoke tests passed.
 - Production build: passed.
 - Synthetic experiment metrics: disabled; no model metrics are fabricated.
 - Playwright Chromium runtime: installed and E2E navigation verified with DOM-ready waits.
+
+## Clinical Suite Draft and Report Checkpoint
+
+Status: Structured SOAP and clinical-report workflow deepening implemented and targeted verification passed.
+
+Implemented:
+
+- SOAP page no longer starts with fabricated/signed encounter data.
+- SOAP sections are required before a review draft can be saved.
+- Local chart population reads actual supplied profile/lab/record state and does not generate diagnoses or treatment plans.
+- Saved SOAP output is a `needs_human_review` report envelope and local draft history entry.
+- Clinical report uses active-profile fields and supplied laboratory rows.
+- Static patient, biomarker and treatment-recommendation fallbacks were removed from the report page.
+- Synthetic/demo vitals are explicitly labeled.
+
+Targeted verification:
+
+- SOAP draft workflow and report export suite: 15 tests passed.
+- Production build: passed.
