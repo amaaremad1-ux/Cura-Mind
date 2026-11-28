@@ -118,6 +118,8 @@ def production_configuration_errors(config: "Settings") -> list[str]:
         errors.append("COOKIE_SECURE must be true in production")
 
     database_url = config.SQLALCHEMY_DATABASE_URI.lower()
+    if not database_url.startswith(("postgres://", "postgresql://", "postgresql+psycopg://")):
+        errors.append("DATABASE_URL must point to PostgreSQL in production")
     if database_url.startswith(("postgres", "postgresql")):
         if any(token in database_url for token in _PLACEHOLDER_DB_PASSWORDS):
             errors.append(
