@@ -1,0 +1,54 @@
+# CURA MIND OMNI Universal File & Image Intelligence Center
+
+## Core Objective
+Create a new integrated capability inside OMNI AI where users can upload virtually any type of research, medical, scientific, or general file and have OMNI actually open, inspect, read, extract, understand, analyze, and use its contents.
+
+This is a real functional feature, not a decorative upload interface. Uploaded files become usable inputs for OMNI AI's reasoning, research, data processing, analysis, evaluation, and reporting workflows.
+
+The feature works as a unified system rather than a disconnected upload page.
+
+## Supported File Categories
+
+### Documents
+- PDF - Extract text from all readable pages, detect tables, preserve page numbers, detect scanned PDFs, use OCR when images instead of extractable text, extract embedded images
+- DOCX - Extract paragraphs, headings, tables, preserve document structure, identify sections and key information
+- TXT - Read plain text content
+- Markdown - Parse markdown structure, extract headings and content
+- RTF - if supported by available libraries
+
+### Spreadsheets and structured data
+- CSV - Detect columns, data types, missing values, duplicates, generate statistical summaries, identify target/label columns, class distributions, outliers
+- XLSX - Detect sheets, column headers, numerical and categorical columns, missing values, duplicates, data types, statistical summaries
+- JSON - Parse content, detect schemas and structures, identify nested data, records, fields, relationships, inconsistencies; support large JSONL files using streaming
+- XML - Parse XML structure, extract elements and attributes
+- TSV - Tab-separated values parsing
+
+### Images
+- PNG - OCR text extraction, image content analysis, chart/diagram/figure detection
+- JPG/JPEG - Same as PNG
+- WEBP - Same as PNG (if supported)
+- TIFF - Same as PNG (if supported)
+
+### Medical and scientific data
+- DICOM - Metadata inspection and structured parsing where available; support metadata only; do not claim image interpretation unless actual image-analysis implementation exists
+- NIfTI - Metadata and imaging support if appropriate libraries are available
+- FHIR JSON resources - Identify resource types and extract structured fields
+- Medical reports - Structured extraction where possible
+- Laboratory result files - Structured extraction where possible
+- Biomarker tables - Extract biomarker names, values, units
+- Research dataset files - General dataset processing
+
+### Code and technical files
+- PY - Python code analysis
+- JS/JSX - JavaScript/React code analysis
+- TS/TSX - TypeScript code analysis
+- HTML - HTML structure analysis
+- CSS - CSS analysis
+- SQL - SQL query analysis
+- YAML/YML - YAML parsing
+- LOG - Log file analysis
+
+### Archives
+- ZIP - Safe extraction and archive inspection
+
+For formats that cannot be processed natively, create a clear fallback mechanism that identifies the file type and explains the supported conversion method. Never pretend a file was successfully analyzed if its content could not be extracted.

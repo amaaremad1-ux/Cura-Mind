@@ -1,0 +1,87 @@
+# UPLOAD PIPELINE
+
+## File Upload
+→ File Validation
+→ Secure Storage / Temporary Processing
+→ File Type Detection
+→ Parser Selection
+→ Text / Table / Metadata Extraction
+→ Data Quality Analysis
+→ Structured Representation
+→ OMNI Tool Registry
+→ Agent Selection
+→ Analysis
+→ Evidence and Source Tracking
+→ Structured Response
+
+## Each stage has its own status, error handling, and logging
+
+### Possible Statuses:
+- Uploaded
+- Queued
+- Validating
+- Extracting
+- Parsing
+- Indexing
+- Ready for analysis
+- Analyzing
+- Completed
+- Partially completed
+- Failed
+
+## System must recover from processing errors without crashing the entire application
+
+### File Validation
+- Validate file extensions and actual file signatures
+- Prevent path traversal
+- Prevent unsafe archive extraction
+- Restrict upload size using configurable limits
+- Sanitize filenames
+- Prevent malicious file execution
+- Do not execute uploaded code
+- Do not render uploaded HTML or scripts as trusted content
+
+### Security Scanning
+- Safe filenames and storage paths
+- Authentication and authorization
+- File ownership checks
+- Access restrictions
+- Upload limits
+- Safe error handling
+- Temporary-file cleanup
+- Protection against malicious or malformed documents
+- No public exposure of uploaded medical files
+- No logging of sensitive extracted content
+- Clear retention and deletion behavior
+
+### OCR for Images
+- Use actual image understanding only if an available, configured model or service exists
+- Otherwise support preview, metadata extraction, and clearly labeled image processing limitations
+- Never fabricate OCR results or medical findings
+
+### PDF and Word Documents
+- Extract text and tables where supported
+- Preserve page numbers or document locations when possible
+- Track extraction errors and incomplete content
+- Detect scanned PDFs
+- Use OCR when a PDF contains images instead of extractable text
+- Extract embedded images where appropriate
+
+### Spreadsheets
+- Detect sheets, columns, data types, missing values, duplicates, and suspicious inconsistencies
+- Generate descriptive statistics where appropriate
+- Support filtering and comparisons
+- Do not silently modify source data
+
+### JSON and JSONL
+- Parse the actual content
+- Detect schemas and structures
+- Identify nested data
+- Identify records, fields, relationships, and inconsistencies
+- Support large JSONL files using streaming
+
+### Scientific and Medical Files
+- DICOM: support metadata inspection and, where supported, image preview; do not claim image interpretation
+- FHIR resources: identify resource types and extract structured fields
+- NIfTI: provide metadata and imaging support if appropriate libraries are available
+- Clearly distinguish successfully extracted information from unsupported or partially interpreted data

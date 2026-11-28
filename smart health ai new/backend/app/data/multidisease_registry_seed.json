@@ -1,0 +1,75 @@
+{
+  "artifact_id": "cura-multidisease-risk-heuristic",
+  "name": "CURA MIND multi-disease risk heuristic",
+  "version": "2026.11.20",
+  "status": "demo_only",
+  "clinical_use": "prohibited",
+  "task": "Combine available biomarkers and history into transparent, per-disease research estimates.",
+  "intended_use": "Research and education only: shows which inputs are present, which are missing, and how a transparent model produces each estimate.",
+  "prohibited_use": "Not a diagnostic or triage system. Do not use for patient care, insurance, employment, or resource-allocation decisions.",
+  "dataset_name": null,
+  "dataset_sha256": null,
+  "metrics": {},
+  "validation": {
+    "level": "none",
+    "external_validation": false,
+    "prospective_validation": false,
+    "fairness_audit": false,
+    "temporal_split": false,
+    "statement": "No independent validation exists for the combined multi-disease engine. Coverage and missing-input reports are descriptive, not evidence of clinical validity."
+  },
+  "limitations": [
+    "Estimates depend on the inputs present in the active profile; absent inputs are reported rather than imputed.",
+    "No external, prospective, calibration or fairness validation has been performed.",
+    "A high or low estimate is not a diagnosis and must be interpreted by a qualified professional."
+  ],
+  "evidence": [
+    {
+      "label": "Risk Intelligence module",
+      "url": "/risk",
+      "internal": true
+    },
+    {
+      "label": "Implementation",
+      "path": "src/lib/unifiedRiskEngine.js",
+      "verified": true
+    }
+  ],
+  "artifacts": [
+    {
+      "kind": "implementation",
+      "path": "src/lib/unifiedRiskEngine.js",
+      "tracked": true
+    },
+    {
+      "kind": "interface",
+      "path": "src/pages/RiskIntelligence.jsx",
+      "tracked": true
+    }
+  ],
+  "governance": {
+    "model_type": "deterministic-multidisease-heuristic",
+    "maintainer": "CURA MIND project",
+    "source_reference": "src/lib/unifiedRiskEngine.js",
+    "external_source": null,
+    "intended_population": "Current in-browser profile data for research and education only.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "bloodTests": {"type": "array"},
+        "medicalRecords": {"type": "array"},
+        "geneticRecords": {"type": "array"}
+      }
+    },
+    "output_schema": {"type": "object", "properties": {"ranked": {"type": "array"}, "coverage": {"type": "object"}}},
+    "version_history": [{"version": "2026.11.20", "status": "current", "source": "tracked implementation and registry record"}],
+    "release_history_status": "recorded-current-version-only",
+    "monitoring": {
+      "status": "offline-only",
+      "drift": "unavailable-no-continuous-comparable-stream",
+      "failures": "recorded-in-local-OMNI-audit-when-executed"
+    }
+  },
+  "schema_version": 1,
+  "last_verified_at": "2026-11-20T00:00:00Z"
+}

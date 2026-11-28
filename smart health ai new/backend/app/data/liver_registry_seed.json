@@ -1,0 +1,65 @@
+{
+  "artifact_id": "cura-liver-fibrosis-formula-engine",
+  "name": "CURA MIND liver fibrosis formula engine",
+  "version": "unversioned-source",
+  "status": "demo_only",
+  "clinical_use": "prohibited",
+  "task": "Calculate FIB-4, APRI, and NAFLD Fibrosis Score from available profile and laboratory fields.",
+  "intended_use": "Transparent arithmetic reproduction of existing formulas for research and education only.",
+  "prohibited_use": "Not a diagnosis, clinical interpretation, or substitute for clinician review.",
+  "metrics": {},
+  "validation": {
+    "level": "none",
+    "external_validation": false,
+    "prospective_validation": false,
+    "fairness_audit": false,
+    "temporal_split": false,
+    "statement": "No local or external performance evaluation has been recorded for this in-app implementation."
+  },
+  "limitations": [
+    "Results are formula outputs, not diagnoses or calibrated patient-level risks.",
+    "Missing, stale, or incompatible units can make a formula unavailable or inappropriate.",
+    "No local performance, fairness, external, or prospective evaluation is recorded."
+  ],
+  "evidence": [
+    {"label": "Existing liver assessment implementation", "path": "src/lib/liverFibrosis.js", "verified": true}
+  ],
+  "artifacts": [
+    {"kind": "implementation", "path": "src/lib/liverFibrosis.js", "tracked": true},
+    {"kind": "interface", "path": "src/pages/LiverCirrhosisLab.jsx", "tracked": true}
+  ],
+  "governance": {
+    "model_type": "deterministic-clinical-formula-engine",
+    "maintainer": "CURA MIND project",
+    "source_reference": "src/lib/liverFibrosis.js",
+    "external_source": null,
+    "intended_population": "Research and education only; formula inputs must meet the source formula assumptions.",
+    "input_schema": {
+      "type": "object",
+      "properties": {
+        "age": {"type": "number", "minimum": 18, "maximum": 100, "nullable": true},
+        "ast": {"type": "number", "minimum": 1, "maximum": 5000, "nullable": true},
+        "alt": {"type": "number", "minimum": 1, "maximum": 5000, "nullable": true},
+        "platelets": {"type": "number", "minimum": 5, "maximum": 1200, "nullable": true},
+        "albumin": {"type": "number", "minimum": 0.5, "maximum": 6.5, "nullable": true},
+        "bmi": {"type": "number", "minimum": 10, "maximum": 80, "nullable": true},
+        "astUln": {"type": "number", "minimum": 10, "maximum": 200, "nullable": true},
+        "impairedGlucoseOrDiabetes": {"type": "boolean", "nullable": true},
+        "bloodTests": {"type": "array"},
+        "activeProfile": {"type": "object"}
+      }
+    },
+    "output_schema": {
+      "type": "object",
+      "properties": {"results": {"type": "array"}, "concordance": {"type": "string"}}
+    },
+    "version_history": [],
+    "release_history_status": "no-release-history-recorded",
+    "monitoring": {
+      "status": "offline-only",
+      "drift": "unavailable-no-continuous-comparable-stream",
+      "failures": "recorded-in-local-OMNI-audit-when-executed"
+    }
+  },
+  "schema_version": 1
+}

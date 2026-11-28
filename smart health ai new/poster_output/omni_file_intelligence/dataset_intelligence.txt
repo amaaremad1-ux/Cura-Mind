@@ -1,0 +1,47 @@
+# DATASET INTELLIGENCE LAB
+
+## When a dataset is uploaded, automatically perform an initial dataset assessment
+
+### Dataset Profiling
+- Dataset dimensions (rows, columns)
+- Number of records
+- Number of columns
+- Column names
+- Data types
+- Missing values
+- Duplicate rows
+- Unique values
+- Class distribution
+- Numerical distributions
+- Categorical distributions
+- Correlation analysis where appropriate
+- Outlier detection
+- Feature relationships
+- Data quality warnings
+- Potential data leakage warnings
+- Dataset balance assessment
+
+### AI Dataset Interpretation
+OMNI should identify:
+- What the dataset appears to represent
+- What each feature represents
+- Potential target variables
+- Possible research questions
+- Suitable analytical methods
+- Appropriate AI models based on the actual task
+- Dataset limitations
+- Potential biases
+- Whether the dataset is suitable for a proposed research objective
+
+### Dataset Visualizations
+Generate appropriate charts when useful (based on actual extracted data):
+- Histograms
+- Bar charts
+- Scatter plots
+- Correlation matrices
+- Box plots
+- Class distribution charts
+- Missing-data visualizations
+- Feature comparisons
+
+All charts must be based on actual extracted data. Do not show fabricated charts or placeholder metrics.

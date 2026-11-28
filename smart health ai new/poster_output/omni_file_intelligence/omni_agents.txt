@@ -1,0 +1,44 @@
+# CONNECT TO EXISTING OMNI AGENTS AND TOOLS
+
+## Inspect all existing OMNI agents and tools
+
+### Integrate this system into the actual OMNI tool registry
+
+### Agents should be able to access uploaded files through:
+- Secure file references
+- Relevant extracted content
+
+### Do not pass entire massive datasets into every agent
+- Provide appropriate summaries, retrieved chunks, statistics, or targeted data access
+
+### Ensure the file analysis system is usable by the existing agents whenever relevant
+
+### Existing Agents (reference):
+- Medical Research Agent
+- Evidence Verification Agent
+- Data Quality Agent
+- Longitudinal Analysis Agent
+- Model Evaluation Agent
+- Research Synthesis Agent
+- Report Generation Agent
+
+### Tool Registry Additions:
+- file_upload
+- file_inspect
+- file_extract
+- file_summarize
+- file_search
+- image_inspect
+- spreadsheet_analyze
+- dataset_profile
+- compare_uploaded_files
+- document_question_answering
+- file_evidence_retrieval
+
+### Permissions:
+- Each tool must be registered
+- Agent must have permission
+- Sensitive actions require user confirmation
+
+### Execution Pipeline:
+- User request → agent selection → registry check → permission verification → confirmation (if sensitive) → execution → structured output → audit record → evidence ledger entry

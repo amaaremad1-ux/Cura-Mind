@@ -1,0 +1,114 @@
+{
+  "artifact_id": "uci-readmission-hist-gradient-boosting",
+  "name": "UCI 30-day readmission benchmark",
+  "version": "2026.11.19",
+  "status": "research_benchmark",
+  "clinical_use": "prohibited",
+  "task": "Predict 30-day hospital readmission after discharge (binary classification, positive class readmitted == '<30'). This is not a general diabetes diagnostic model.",
+  "intended_use": "Reproducible research benchmark for 30-day readmission discrimination and calibration on the UCI Diabetes 130-US Hospitals dataset. For methods comparison, teaching, and regression testing only.",
+  "prohibited_use": "Not a diagnosis, treatment recommendation, triage tool, or clinical decision aid. Do not use for patient care, insurance decisions, or resource allocation.",
+  "dataset_name": "Diabetes 130-US Hospitals for Years 1999-2008",
+  "dataset_sha256": "0689e7ec031237dc63031b938805c48377748761a3b26acab621567afa24df97",
+  "metrics": {
+    "auroc": 0.6626976323547501,
+    "auroc_ci95": [
+      0.6475719055343675,
+      0.6767023743464373
+    ],
+    "auprc": 0.2249431576248521,
+    "auprc_ci95": [
+      0.20826537096849929,
+      0.24320639376817507
+    ],
+    "sensitivity": 0.3943064809206541,
+    "specificity": 0.8223952820202631,
+    "precision": 0.217,
+    "f1": 0.2799397978929262,
+    "brier": 0.0944441351854251,
+    "ece": 0.009834284184397989,
+    "calibration_method": "Platt scaling fitted on the validation partition"
+  },
+  "validation": {
+    "level": "internal patient-disjoint random split",
+    "external_validation": false,
+    "prospective_validation": false,
+    "fairness_audit": false,
+    "temporal_split": false,
+    "statement": "Discrimination and calibration were measured once on a held-out patient-disjoint split. No external, temporal, prospective, or fairness validation exists."
+  },
+  "limitations": [
+    "Single dataset from 130 US hospitals from 1999-2008. Practice patterns, coding and readmission risk have changed since; transportability to another health system or country is not established.",
+    "The split is patient-disjoint but random across years, not temporal. A temporal split would better estimate performance under future practice.",
+    "30-day readmission is a proxy outcome. It is influenced by documentation, coding, social factors and post-discharge care that this dataset does not measure.",
+    "Encounters ending in death or hospice were excluded, which changes cohort prevalence and excludes the sickest patients.",
+    "Hyperparameters were fixed a priori and not extensively tuned; the results are a reproducible benchmark, not a claim of state-of-the-art performance.",
+    "AUROC and AUPRC measure discrimination, not clinical utility. Calibration is reported separately, and decision-curve analysis was not performed.",
+    "The dataset contains no post-discharge variables (follow-up, social support, medication adherence), so the model cannot capture the strongest drivers of readmission.",
+    "The prevalence baseline and the six-feature clinical baseline are deliberately simple; a model that does not beat them has not demonstrated added value.",
+    "No external validation, no fairness audit across protected groups, and no prospective evaluation were performed.",
+    "This is a research artifact. It is not a diagnosis, a treatment recommendation, or a validated clinical decision tool."
+  ],
+  "evidence": [
+    {
+      "label": "UCI Machine Learning Repository - dataset record",
+      "url": "https://archive.ics.uci.edu/dataset/296/diabetes+130-us+hospitals+for+years+1999-2008",
+      "accessed": "2026-11-19"
+    },
+    {
+      "label": "Dataset DOI",
+      "doi": "10.24432/C5230J",
+      "verified": true
+    },
+    {
+      "label": "In-app evidence view",
+      "url": "/uci-readmission-evidence",
+      "internal": true
+    }
+  ],
+  "artifacts": [
+    {
+      "kind": "metrics_and_provenance",
+      "path": "src/data/uciReadmissionEvidence.json",
+      "tracked": true
+    },
+    {
+      "kind": "model_card",
+      "path": "research/uci_readmission/artifacts/model_card.json",
+      "tracked": true
+    },
+    {
+      "kind": "evidence_report",
+      "path": "research/uci_readmission/artifacts/uci_readmission_evidence.json",
+      "tracked": true
+    },
+    {
+      "kind": "serialized_model",
+      "path": "research/uci_readmission/artifacts/uci_readmission_model.joblib",
+      "tracked": false
+    }
+  ],
+  "governance": {
+    "model_type": "gradient-boosted-binary-classifier",
+    "maintainer": "CURA MIND project",
+    "source_reference": "research/uci_readmission/run_experiment.py",
+    "external_source": null,
+    "intended_population": "UCI Diabetes 130-US Hospitals dataset population only; not an individual patient population.",
+    "input_schema": {"type": "object", "description": "Offline benchmark features from the tracked UCI dataset."},
+    "output_schema": {
+      "type": "object",
+      "properties": {
+        "score": {"type": "number"},
+        "probability": {"type": "number", "minimum": 0, "maximum": 1}
+      }
+    },
+    "version_history": [{"version": "2026.11.19", "status": "current", "source": "tracked UCI evidence artifact"}],
+    "release_history_status": "recorded-current-version-only",
+    "monitoring": {
+      "status": "offline-only",
+      "drift": "unavailable-no-continuous-comparable-stream",
+      "failures": "recorded-in-local-OMNI-audit-when-executed"
+    }
+  },
+  "schema_version": 1,
+  "last_verified_at": "2026-11-19T04:40:56Z"
+}

@@ -1,0 +1,12 @@
+# Non-invasive liver cirrhosis detection — Python dependencies
+# Install with:  pip install -r requirements.txt
+
+streamlit>=1.36
+fastapi>=0.111
+uvicorn[standard]>=0.30
+pandas>=2.2
+numpy>=1.26
+scikit-learn>=1.5
+joblib>=1.4
+requests>=2.32
+pydantic>=2.7

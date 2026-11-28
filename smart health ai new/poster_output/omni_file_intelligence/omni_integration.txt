@@ -1,0 +1,62 @@
+# OMNI INTEGRATION
+
+## Essential: Uploaded files must become usable through OMNI's existing orchestration system
+
+### Integrate with:
+- omniOrchestrator.js
+- omniTools.js
+- registryGate.js
+- Existing agent definitions
+- Existing permission and audit systems
+
+### Create appropriate tools:
+- file_upload
+- file_inspect
+- file_extract
+- file_summarize
+- file_search
+- image_inspect
+- spreadsheet_analyze
+- dataset_profile
+- compare_uploaded_files
+- document_question_answering
+- file_evidence_retrieval
+
+### Use the existing registry and permission architecture
+Do not bypass authorization.
+
+### OMNI must be able to:
+- Answer questions about an uploaded PDF
+- Summarize a Word document
+- Analyze a CSV or Excel dataset
+- Compare two or more uploaded documents
+- Identify inconsistencies between uploaded sources
+- Extract relevant medical information from supported documents
+- Identify which file and page, sheet, row, or section supports an answer
+- Distinguish extracted facts from calculated results and AI-generated interpretations
+
+### If an agent cannot access a file, it must report that limitation instead of inventing an answer
+
+## Evidence Tracking
+
+### For each extracted claim, preserve where possible:
+- Claim ID
+- File ID
+- Original filename
+- File type
+- Page number / sheet name / row number / section
+- Extraction method
+- Source content reference
+- Processing timestamp
+- Associated analysis
+- Verification status
+- Limitations
+
+### Clearly distinguish:
+1. Directly extracted information
+2. Calculated information
+3. Rule-based interpretations
+4. AI-generated interpretations
+5. Simulated or demonstration outputs
+
+### Do not mark extracted content as independently verified evidence automatically

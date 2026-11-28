@@ -1,0 +1,68 @@
+{
+  "artifact_id": "cura-infection-exposure-classifier",
+  "name": "CURA MIND infection exposure classifier",
+  "version": "unversioned-source",
+  "status": "demo_only",
+  "clinical_use": "prohibited",
+  "task": "Classify selected exposure categories and construct the existing rule-based prophylaxis schedule.",
+  "intended_use": "Research and workflow demonstration of the local deterministic exposure rules.",
+  "prohibited_use": "Not triage, a treatment order, or a substitute for urgent local clinical assessment.",
+  "metrics": {},
+  "validation": {
+    "level": "none",
+    "external_validation": false,
+    "prospective_validation": false,
+    "fairness_audit": false,
+    "temporal_split": false,
+    "statement": "No local or external performance evaluation is recorded; local guidance and epidemiology may differ."
+  },
+  "limitations": [
+    "The output does not account for local epidemiology, current vaccine availability, or jurisdiction-specific guidance.",
+    "No performance, external, prospective, or fairness evaluation is recorded.",
+    "The tool does not execute real-world medical actions."
+  ],
+  "evidence": [
+    {"label": "Existing exposure rules", "path": "src/lib/exposureProphylaxis.js", "verified": true}
+  ],
+  "artifacts": [
+    {"kind": "implementation", "path": "src/lib/exposureProphylaxis.js", "tracked": true},
+    {"kind": "interface", "path": "src/pages/InfectionRiskPage.jsx", "tracked": true}
+  ],
+  "governance": {
+    "model_type": "deterministic-rule-classifier",
+    "maintainer": "CURA MIND project",
+    "source_reference": "src/lib/exposureProphylaxis.js",
+    "external_source": null,
+    "intended_population": "Rule demonstration only; local epidemiology and guidance are not modeled.",
+    "input_schema": {
+      "type": "object",
+      "required": ["animalId", "exposureIds"],
+      "properties": {
+        "animalId": {"type": "string", "enum": ["dog", "cat", "bat", "livestock", "rodent", "wild", "unknown"]},
+        "exposureIds": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["touch-feed", "nibble", "minor-scratch", "bite", "scratch-bleed", "lick-broken", "mucous", "bat"]
+          }
+        },
+        "previouslyVaccinated": {"type": "boolean"},
+        "immunocompromised": {"type": "boolean"},
+        "daysSinceExposure": {"type": "number", "minimum": 0, "maximum": 365},
+        "woundTypeId": {"type": "string", "enum": ["clean-minor", "contaminated", "puncture", "crush", "devitalised", "burn", "animal", "missile"]},
+        "completedPrimarySeries": {"type": "boolean"},
+        "yearsSinceLastDose": {"type": "number", "minimum": 0, "maximum": 30, "nullable": true},
+        "tdapAvailable": {"type": "boolean"}
+      }
+    },
+    "output_schema": {"type": "object", "properties": {"category": {"type": "number"}, "schedule": {"type": "array"}}},
+    "version_history": [],
+    "release_history_status": "no-release-history-recorded",
+    "monitoring": {
+      "status": "offline-only",
+      "drift": "unavailable-no-continuous-comparable-stream",
+      "failures": "recorded-in-local-OMNI-audit-when-executed"
+    }
+  },
+  "schema_version": 1
+}

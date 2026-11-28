@@ -1,0 +1,45 @@
+# BLIND AI EVALUATION ENGINE
+
+## Upload datasets containing known ground-truth labels and use OMNI AI to perform a real evaluation
+
+### Example: Wisconsin Breast Cancer Diagnostic Dataset
+- 569 records
+- 30 numerical features
+- Benign and malignant classes
+- Diagnosis label as ground truth
+
+### Evaluation Workflow
+1. Dataset upload
+2. Dataset schema inspection
+3. Target column selection
+4. Feature selection
+5. Excluding identifiers
+6. Dataset splitting (patient-level, not record-level)
+7. Training or selecting a compatible model
+8. Running predictions without exposing test labels to prediction process
+9. Saving predictions before comparing against ground truth
+10. Evaluating the actual predictions
+11. Generating metrics
+12. Saving the evaluation report
+
+### Supported Metrics
+- Accuracy
+- Precision
+- Recall / Sensitivity
+- Specificity
+- F1-score
+- Confusion matrix
+- ROC-AUC (when valid probability or score outputs available)
+- PR-AUC (when appropriate)
+- Calibration analysis (when supported)
+
+### Identification
+- Clearly identify which AI model or method produced the predictions
+- If OMNI is orchestrating a model, identify the actual underlying model
+- If the required model is missing, implement an appropriate baseline model or explain why evaluation cannot be completed
+
+### Never Fabricate
+- Accuracy
+- Prediction results
+- Model performance
+- Testing status

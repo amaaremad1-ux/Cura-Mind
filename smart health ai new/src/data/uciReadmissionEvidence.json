@@ -1,0 +1,694 @@
+{
+  "status": "complete",
+  "generatedAt": "2026-11-19T04:40:56Z",
+  "dataset": {
+    "name": "Diabetes 130-US Hospitals for Years 1999-2008",
+    "source": "UCI Machine Learning Repository",
+    "doi": "10.24432/C5230J",
+    "license": "CC BY 4.0",
+    "url": "https://archive.ics.uci.edu/dataset/296/diabetes+130-us+hospitals+for+years+1999-2008",
+    "citation": "Strack B, DeShazo JP, Gennings C, Olmo JL, Ventura V, Cios KJ, Clore JN. Impact of HbA1c Measurement on Hospital Readmission Rates: Analysis of 70,000 Clinical Database Patient Records. BioMed Research International, 2014.",
+    "file": "diabetic_data.csv",
+    "sha256": "0689e7ec031237dc63031b938805c48377748761a3b26acab621567afa24df97",
+    "rows": 101766,
+    "columns": 50,
+    "patients": 71518,
+    "positive_rate": 0.11159915885462728,
+    "excluded_death_or_hospice": 2423,
+    "cohort_rows": 99343,
+    "cohort_patients": 69990,
+    "cohort_positive_rate": 0.11388824577474005,
+    "exclusion_note": "Encounters with discharge_disposition_id in [11, 13, 14, 19, 20, 21] (expired or hospice) are excluded because those patients cannot be readmitted. They are not relabelled as negative."
+  },
+  "task": "Predict 30-day hospital readmission after discharge (binary classification, positive class readmitted == '<30'). This is not a general diabetes diagnostic model.",
+  "target": {
+    "column": "readmitted",
+    "positive_label": "<30",
+    "definition": "readmitted == '<30' is positive; '>30' and 'NO' are negative."
+  },
+  "split": {
+    "method": "Patient-level random split by patient_nbr (70/15/15); all encounters for a patient are in one partition.",
+    "seed": 20261118,
+    "grouping_variable": "patient_nbr",
+    "train": {
+      "encounters": 69621,
+      "patients": 48993,
+      "positives": 7971,
+      "positive_rate": 0.11449131727496015
+    },
+    "validation": {
+      "encounters": 14845,
+      "patients": 10498,
+      "positives": 1692,
+      "positive_rate": 0.11397777029302796
+    },
+    "test": {
+      "encounters": 14877,
+      "patients": 10499,
+      "positives": 1651,
+      "positive_rate": 0.11097667540498757
+    },
+    "patient_disjoint_check": true
+  },
+  "preprocessing": {
+    "numeric_imputation": "Training-partition median; missing stays missing until imputation.",
+    "numeric_scaling": "StandardScaler fitted on the training partition.",
+    "categorical_encoding": "One-hot with infrequent-category grouping (min_frequency 0.01, max_categories 30) fitted on training only.",
+    "target_encoding": "None.",
+    "feature_count_after_encoding": 122,
+    "excluded_from_features": [
+      "encounter_id",
+      "patient_nbr",
+      "readmitted"
+    ]
+  },
+  "models": {
+    "prevalence": {
+      "label": "Prevalence baseline",
+      "family": "No-feature baseline",
+      "hyperparameters": {
+        "training_prevalence": 0.11449131727496015
+      },
+      "test": {
+        "threshold": 0.5,
+        "threshold_selection": "Fixed at 0.5",
+        "metrics": {
+          "auroc": 0.5,
+          "auprc": 0.11097667540498757,
+          "accuracy": 0.8890233245950124,
+          "balanced_accuracy": 0.5,
+          "precision": 0.0,
+          "sensitivity": 0.0,
+          "specificity": 1.0,
+          "f1": 0.0,
+          "tp": 0,
+          "fp": 0,
+          "tn": 13226,
+          "fn": 1651
+        }
+      },
+      "note": "Predicts the training prevalence for every encounter; a model must beat it on AUPRC to show discrimination."
+    },
+    "clinical_baseline": {
+      "label": "Clinical baseline (6 features)",
+      "family": "Logistic regression",
+      "hyperparameters": {
+        "features": [
+          "time_in_hospital",
+          "number_inpatient",
+          "number_emergency",
+          "number_outpatient",
+          "number_diagnoses",
+          "age_midpoint"
+        ],
+        "C": 1.0,
+        "class_weight": "balanced"
+      },
+      "test": {
+        "threshold": 0.48999999999999994,
+        "threshold_selection": "Maximum F1 on the validation partition",
+        "metrics": {
+          "auroc": 0.6339295944711072,
+          "auprc": 0.19602743617192533,
+          "accuracy": 0.6623647240707132,
+          "balanced_accuracy": 0.589328528329613,
+          "precision": 0.16333865814696485,
+          "sensitivity": 0.4954572986069049,
+          "specificity": 0.6831997580523211,
+          "f1": 0.24568253491515243,
+          "tp": 818,
+          "fp": 4190,
+          "tn": 9036,
+          "fn": 833,
+          "auroc_ci95": [
+            0.6194299780165141,
+            0.6477894139880372
+          ],
+          "auprc_ci95": [
+            0.18067794861965122,
+            0.21473197598405228
+          ]
+        }
+      }
+    },
+    "logistic_l2": {
+      "label": "Logistic regression (L2)",
+      "family": "Linear model",
+      "hyperparameters": {
+        "C": 1.0,
+        "class_weight": "balanced",
+        "solver": "lbfgs",
+        "max_iter": 3000,
+        "onehot_min_frequency": 0.01,
+        "onehot_max_categories": 30
+      },
+      "test": {
+        "threshold": 0.5199999999999999,
+        "threshold_selection": "Maximum F1 on the validation partition",
+        "metrics": {
+          "auroc": 0.6556787591352057,
+          "auprc": 0.20475488301178546,
+          "accuracy": 0.7117698460711165,
+          "balanced_accuracy": 0.6078382218530888,
+          "precision": 0.18629550321199143,
+          "sensitivity": 0.4742580254391278,
+          "specificity": 0.7414184182670498,
+          "f1": 0.267509395285275,
+          "tp": 783,
+          "fp": 3420,
+          "tn": 9806,
+          "fn": 868,
+          "auroc_ci95": [
+            0.6408185409146749,
+            0.6691397290248798
+          ],
+          "auprc_ci95": [
+            0.18981951904476937,
+            0.22449985429347924
+          ]
+        }
+      }
+    },
+    "hist_gradient_boosting": {
+      "label": "Histogram gradient boosting",
+      "family": "Gradient-boosted trees",
+      "hyperparameters": {
+        "max_iter": 300,
+        "learning_rate": 0.06,
+        "max_leaf_nodes": 31,
+        "min_samples_leaf": 40,
+        "l2_regularization": 1.0,
+        "early_stopping": false
+      },
+      "test": {
+        "threshold": 0.14999999999999997,
+        "threshold_selection": "Maximum F1 on the validation partition",
+        "metrics": {
+          "auroc": 0.6626976323547501,
+          "auprc": 0.2249431576248521,
+          "accuracy": 0.7748874100961215,
+          "balanced_accuracy": 0.6083508814704586,
+          "precision": 0.217,
+          "sensitivity": 0.3943064809206541,
+          "specificity": 0.8223952820202631,
+          "f1": 0.2799397978929262,
+          "tp": 651,
+          "fp": 2349,
+          "tn": 10877,
+          "fn": 1000,
+          "auroc_ci95": [
+            0.6475719055343675,
+            0.6767023743464373
+          ],
+          "auprc_ci95": [
+            0.20826537096849929,
+            0.24320639376817507
+          ]
+        }
+      }
+    }
+  },
+  "calibration": {
+    "clinical_baseline": {
+      "method": "Platt scaling fitted on the validation partition",
+      "brier_raw": 0.23001259586609002,
+      "brier_calibrated": 0.09561225836781265,
+      "brier": 0.09561225836781265,
+      "ece_raw": 0.3640198107239546,
+      "ece_calibrated": 0.004470379752906189,
+      "ece": 0.004470379752906189,
+      "reliability_raw": [
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.30000000000000004,
+          "mean_predicted": 0.283466579057301,
+          "observed": 0.03614457831325301,
+          "count": 83
+        },
+        {
+          "bin_lower": 0.30000000000000004,
+          "bin_upper": 0.4,
+          "mean_predicted": 0.3700051203663836,
+          "observed": 0.0572256428830134,
+          "count": 2761
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "mean_predicted": 0.4475963388799717,
+          "observed": 0.09597686037338943,
+          "count": 7606
+        },
+        {
+          "bin_lower": 0.5,
+          "bin_upper": 0.6000000000000001,
+          "mean_predicted": 0.5410825703684541,
+          "observed": 0.13394062078272603,
+          "count": 2964
+        },
+        {
+          "bin_lower": 0.6000000000000001,
+          "bin_upper": 0.7000000000000001,
+          "mean_predicted": 0.641570709960604,
+          "observed": 0.208955223880597,
+          "count": 938
+        },
+        {
+          "bin_lower": 0.7000000000000001,
+          "bin_upper": 0.8,
+          "mean_predicted": 0.7434310777387676,
+          "observed": 0.27298050139275765,
+          "count": 359
+        },
+        {
+          "bin_lower": 0.8,
+          "bin_upper": 0.9,
+          "mean_predicted": 0.8446286108467354,
+          "observed": 0.38333333333333336,
+          "count": 120
+        },
+        {
+          "bin_lower": 0.9,
+          "bin_upper": 1.0,
+          "mean_predicted": 0.938779402193403,
+          "observed": 0.5,
+          "count": 46
+        }
+      ],
+      "reliability_calibrated": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "mean_predicted": 0.08321209315987557,
+          "observed": 0.0766679931025335,
+          "count": 7539
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "mean_predicted": 0.12754900705481426,
+          "observed": 0.12806287563569116,
+          "count": 6489
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.30000000000000004,
+          "mean_predicted": 0.2369637591691706,
+          "observed": 0.25588697017268447,
+          "count": 637
+        },
+        {
+          "bin_lower": 0.30000000000000004,
+          "bin_upper": 0.4,
+          "mean_predicted": 0.3397553995182992,
+          "observed": 0.345679012345679,
+          "count": 162
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "mean_predicted": 0.44356669313801206,
+          "observed": 0.46,
+          "count": 50
+        }
+      ]
+    },
+    "logistic_l2": {
+      "method": "Platt scaling fitted on the validation partition",
+      "brier_raw": 0.2247376398034603,
+      "brier_calibrated": 0.09503120627896064,
+      "brier": 0.09503120627896064,
+      "ece_raw": 0.3529318266426539,
+      "ece_calibrated": 0.003748388152168656,
+      "ece": 0.003748388152168656,
+      "reliability_raw": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "mean_predicted": 0.09110439597946737,
+          "observed": 0.0,
+          "count": 1
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "mean_predicted": 0.1799974295803587,
+          "observed": 0.05555555555555555,
+          "count": 36
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.30000000000000004,
+          "mean_predicted": 0.2720197876091434,
+          "observed": 0.03634361233480176,
+          "count": 908
+        },
+        {
+          "bin_lower": 0.30000000000000004,
+          "bin_upper": 0.4,
+          "mean_predicted": 0.35578027180144084,
+          "observed": 0.06316520129569644,
+          "count": 4322
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "mean_predicted": 0.44685911520432525,
+          "observed": 0.10083315530869473,
+          "count": 4681
+        },
+        {
+          "bin_lower": 0.5,
+          "bin_upper": 0.6000000000000001,
+          "mean_predicted": 0.5431454512903744,
+          "observed": 0.13651137594799567,
+          "count": 2769
+        },
+        {
+          "bin_lower": 0.6000000000000001,
+          "bin_upper": 0.7000000000000001,
+          "mean_predicted": 0.6439369384215031,
+          "observed": 0.19154030327214686,
+          "count": 1253
+        },
+        {
+          "bin_lower": 0.7000000000000001,
+          "bin_upper": 0.8,
+          "mean_predicted": 0.7449073469942112,
+          "observed": 0.26517571884984026,
+          "count": 626
+        },
+        {
+          "bin_lower": 0.8,
+          "bin_upper": 0.9,
+          "mean_predicted": 0.8391318481801614,
+          "observed": 0.25675675675675674,
+          "count": 222
+        },
+        {
+          "bin_lower": 0.9,
+          "bin_upper": 1.0,
+          "mean_predicted": 0.9347448301008714,
+          "observed": 0.5084745762711864,
+          "count": 59
+        }
+      ],
+      "reliability_calibrated": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "mean_predicted": 0.07469422757382126,
+          "observed": 0.07238639185497889,
+          "count": 8054
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "mean_predicted": 0.1338080648115042,
+          "observed": 0.1314784506273868,
+          "count": 5499
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.30000000000000004,
+          "mean_predicted": 0.2407941094875656,
+          "observed": 0.2440944881889764,
+          "count": 1016
+        },
+        {
+          "bin_lower": 0.30000000000000004,
+          "bin_upper": 0.4,
+          "mean_predicted": 0.3371513225376579,
+          "observed": 0.27091633466135456,
+          "count": 251
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "mean_predicted": 0.4317763764173753,
+          "observed": 0.5087719298245614,
+          "count": 57
+        }
+      ]
+    },
+    "hist_gradient_boosting": {
+      "method": "Platt scaling fitted on the validation partition",
+      "brier_raw": 0.09412735938782697,
+      "brier_calibrated": 0.0944441351854251,
+      "brier": 0.0944441351854251,
+      "ece_raw": 0.005438168582269435,
+      "ece_calibrated": 0.009834284184397989,
+      "ece": 0.009834284184397989,
+      "reliability_raw": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "mean_predicted": 0.0656214671838687,
+          "observed": 0.07022677395757132,
+          "count": 8202
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "mean_predicted": 0.1371314808550485,
+          "observed": 0.1334845906598601,
+          "count": 5289
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.30000000000000004,
+          "mean_predicted": 0.23712243522799165,
+          "observed": 0.22311557788944725,
+          "count": 995
+        },
+        {
+          "bin_lower": 0.30000000000000004,
+          "bin_upper": 0.4,
+          "mean_predicted": 0.33856261634248624,
+          "observed": 0.3359073359073359,
+          "count": 259
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "mean_predicted": 0.4430953816768544,
+          "observed": 0.36904761904761907,
+          "count": 84
+        },
+        {
+          "bin_lower": 0.5,
+          "bin_upper": 0.6000000000000001,
+          "mean_predicted": 0.5448197175211322,
+          "observed": 0.5263157894736842,
+          "count": 38
+        },
+        {
+          "bin_lower": 0.6000000000000001,
+          "bin_upper": 0.7000000000000001,
+          "mean_predicted": 0.6473932655955351,
+          "observed": 0.8571428571428571,
+          "count": 7
+        },
+        {
+          "bin_lower": 0.7000000000000001,
+          "bin_upper": 0.8,
+          "mean_predicted": 0.7244811846278806,
+          "observed": 1.0,
+          "count": 3
+        }
+      ],
+      "reliability_calibrated": [
+        {
+          "bin_lower": 0.0,
+          "bin_upper": 0.1,
+          "mean_predicted": 0.07864134727928643,
+          "observed": 0.07258338044092708,
+          "count": 8845
+        },
+        {
+          "bin_lower": 0.1,
+          "bin_upper": 0.2,
+          "mean_predicted": 0.13049161905345377,
+          "observed": 0.14022804560912183,
+          "count": 4999
+        },
+        {
+          "bin_lower": 0.2,
+          "bin_upper": 0.30000000000000004,
+          "mean_predicted": 0.23782011158502772,
+          "observed": 0.2540192926045016,
+          "count": 622
+        },
+        {
+          "bin_lower": 0.30000000000000004,
+          "bin_upper": 0.4,
+          "mean_predicted": 0.33990423772770295,
+          "observed": 0.2857142857142857,
+          "count": 210
+        },
+        {
+          "bin_lower": 0.4,
+          "bin_upper": 0.5,
+          "mean_predicted": 0.442574707645287,
+          "observed": 0.42168674698795183,
+          "count": 83
+        },
+        {
+          "bin_lower": 0.5,
+          "bin_upper": 0.6000000000000001,
+          "mean_predicted": 0.5464913711497938,
+          "observed": 0.4107142857142857,
+          "count": 56
+        },
+        {
+          "bin_lower": 0.6000000000000001,
+          "bin_upper": 0.7000000000000001,
+          "mean_predicted": 0.650337832209543,
+          "observed": 0.28125,
+          "count": 32
+        },
+        {
+          "bin_lower": 0.7000000000000001,
+          "bin_upper": 0.8,
+          "mean_predicted": 0.7503170966375345,
+          "observed": 0.7,
+          "count": 20
+        },
+        {
+          "bin_lower": 0.8,
+          "bin_upper": 0.9,
+          "mean_predicted": 0.8495033285044025,
+          "observed": 0.8888888888888888,
+          "count": 9
+        },
+        {
+          "bin_lower": 0.9,
+          "bin_upper": 1.0,
+          "mean_predicted": 0.9150878685783536,
+          "observed": 1.0,
+          "count": 1
+        }
+      ]
+    }
+  },
+  "feature_importance": [
+    {
+      "feature": "discharge_disposition_id",
+      "importance": 0.06169501828349141,
+      "std": 0.0018272367486069892,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    },
+    {
+      "feature": "number_inpatient",
+      "importance": 0.04016171140273317,
+      "std": 0.0013425544734741203,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    },
+    {
+      "feature": "diag_1_group",
+      "importance": 0.01801540173495053,
+      "std": 0.0015397693698369988,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    },
+    {
+      "feature": "medical_specialty",
+      "importance": 0.012581931941177663,
+      "std": 0.0039016470372140507,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    },
+    {
+      "feature": "num_medications",
+      "importance": 0.01102249720261069,
+      "std": 0.0013450041506308124,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    },
+    {
+      "feature": "number_diagnoses",
+      "importance": 0.010414048376859516,
+      "std": 0.0015624334053639813,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    },
+    {
+      "feature": "payer_code",
+      "importance": 0.010397218519980581,
+      "std": 0.0007152434237591912,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    },
+    {
+      "feature": "insulin",
+      "importance": 0.009641062950327553,
+      "std": 0.0006111306476080039,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    },
+    {
+      "feature": "labs_per_day",
+      "importance": 0.009285259976076063,
+      "std": 0.002296764918430906,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    },
+    {
+      "feature": "admission_type_id",
+      "importance": 0.00921299059065491,
+      "std": 0.0005336839578189279,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    },
+    {
+      "feature": "time_in_hospital",
+      "importance": 0.00905855190400151,
+      "std": 0.0008556208526085753,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    },
+    {
+      "feature": "total_prior_visits",
+      "importance": 0.008202407184656221,
+      "std": 0.001467235899170243,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    },
+    {
+      "feature": "metformin",
+      "importance": 0.008110337967612772,
+      "std": 0.0008266263002617627,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    },
+    {
+      "feature": "diag_3_group",
+      "importance": 0.007864622057180934,
+      "std": 0.0029268384217691775,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    },
+    {
+      "feature": "meds_per_day",
+      "importance": 0.007816904462971341,
+      "std": 0.002913283454045034,
+      "note": "Decrease in validation AUROC when the feature is permuted; association, not causation."
+    }
+  ],
+  "feature_importance_method": "Permutation importance (3 repeats, 4,000-row validation sample, AUROC scoring) on the histogram gradient boosting pipeline. Association, not causation; correlated features share importance.",
+  "provenance": {
+    "script": "research/uci_readmission/run_experiment.py",
+    "dataset_file": "research\\uci_readmission\\data\\raw\\diabetic_data.csv",
+    "dataset_sha256": "0689e7ec031237dc63031b938805c48377748761a3b26acab621567afa24df97",
+    "python": "3.12.10",
+    "scikit_learn": "1.9.1",
+    "pandas": "3.1.0",
+    "numpy": "2.5.4",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "git_commit": "2bd1fa9931ef5ed1a9f351de63baee1cf2d8a1e9",
+    "random_seed": 20261118,
+    "bootstrap_resamples": 500,
+    "model_artifact": "research\\uci_readmission\\artifacts\\uci_readmission_model.joblib",
+    "retrieval_note": "The official UCI archive ZIP could not be downloaded completely from this environment (the upstream transfer stalled and the UCI endpoint does not honour HTTP Range requests). The CSV was fetched byte-for-byte from the public GitHub mirror https://raw.githubusercontent.com/KatherineEvers/698/main/diabetic_data.csv using HTTP Range requests, then validated against the official UCI schema (50 columns) and row count (101,766). The SHA-256 above is of the exact file used. Re-download with research/uci_readmission/download_mirror.py."
+  },
+  "limitations": [
+    "Single dataset from 130 US hospitals from 1999-2008. Practice patterns, coding and readmission risk have changed since; transportability to another health system or country is not established.",
+    "The split is patient-disjoint but random across years, not temporal. A temporal split would better estimate performance under future practice.",
+    "30-day readmission is a proxy outcome. It is influenced by documentation, coding, social factors and post-discharge care that this dataset does not measure.",
+    "Encounters ending in death or hospice were excluded, which changes cohort prevalence and excludes the sickest patients.",
+    "Hyperparameters were fixed a priori and not extensively tuned; the results are a reproducible benchmark, not a claim of state-of-the-art performance.",
+    "AUROC and AUPRC measure discrimination, not clinical utility. Calibration is reported separately, and decision-curve analysis was not performed.",
+    "The dataset contains no post-discharge variables (follow-up, social support, medication adherence), so the model cannot capture the strongest drivers of readmission.",
+    "The prevalence baseline and the six-feature clinical baseline are deliberately simple; a model that does not beat them has not demonstrated added value.",
+    "No external validation, no fairness audit across protected groups, and no prospective evaluation were performed.",
+    "This is a research artifact. It is not a diagnosis, a treatment recommendation, or a validated clinical decision tool."
+  ]
+}

@@ -1,0 +1,39 @@
+# FRONTEND EXPERIENCE
+
+## Create a premium, polished interface consistent with CURA MIND
+
+### Suggested Structure: OMNI File Intelligence Dashboard
+
+### Top Overview
+- Total uploaded files
+- Successfully processed
+- Awaiting processing
+- Analyses completed
+- Datasets available
+
+### Main Workspace
+- Upload panel
+- File library
+- Processing queue
+- Dataset lab
+- Research analysis
+- File chat
+
+### File Cards
+- Show file type, filename, status, processing progress
+- Available actions (reanalyze, delete, download, select)
+
+### Detailed File Workspace (click to open)
+- Original file preview when possible
+- Extracted content
+- Metadata
+- AI analysis
+- Statistics
+- Chat with OMNI
+- Relevant reports
+
+### Responsive Behavior
+- Proper loading, empty, error, and success states
+
+### Do Not Overcrowd the Interface
+Ensure responsive behavior and proper state management.

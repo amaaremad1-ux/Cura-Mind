@@ -1,0 +1,40 @@
+# REPORT GENERATION
+
+## OMNI must be capable of generating downloadable analysis reports containing:
+
+### File Information
+- Filename, file type, size, upload date, processing status
+
+### Analysis Methodology
+- Description of extraction and analysis methods used
+
+### Findings
+- Key findings from the uploaded files
+
+### Statistical Summaries
+- Descriptive statistics for datasets
+
+### Charts
+- Appropriate charts based on actual extracted data
+
+### Model Details (when applicable)
+- Model name and version used for any predictions
+
+### Evaluation Metrics (when applicable)
+- Accuracy, precision, recall, F1-score, ROC-AUC, PR-AUC, confusion matrix
+
+### Limitations
+- Clear statement of what was not processed or could not be analyzed
+
+### Source References
+- Filename, page number, sheet name, row number, column name, slide number, relevant section
+
+### Processing Information
+- Upload date, processing date, processing status
+
+### Support Formats
+- PDF and DOCX report export where feasible
+
+### Reports Must Contain Only
+- Actual computed or extracted results
+- No fabricated charts or placeholder metrics

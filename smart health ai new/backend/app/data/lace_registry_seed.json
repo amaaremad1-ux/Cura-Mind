@@ -1,0 +1,89 @@
+{
+  "artifact_id": "cura-lace-hospital-readmission",
+  "name": "CURA MIND LACE/HOSPITAL readmission heuristic",
+  "version": "2026.11.20",
+  "status": "demo_only",
+  "clinical_use": "prohibited",
+  "task": "Band a discharge scenario into a 30-day readmission risk category for workflow demonstration.",
+  "intended_use": "Interactive teaching and workflow demonstration of a transparent LACE/HOSPITAL-style heuristic. It shows how a small number of discharge factors combine into a risk band.",
+  "prohibited_use": "Not a validated individual prediction. Do not use to deny care, discharge a patient, allocate resources, or replace clinical judgement.",
+  "dataset_name": null,
+  "dataset_sha256": null,
+  "metrics": {},
+  "validation": {
+    "level": "none",
+    "external_validation": false,
+    "prospective_validation": false,
+    "fairness_audit": false,
+    "temporal_split": false,
+    "statement": "No calibration, discrimination, external, prospective or fairness evaluation has been performed for this heuristic. The displayed probability is a band midpoint, not a calibrated risk."
+  },
+  "limitations": [
+    "The probability is a band midpoint chosen for display; it was not calibrated against an outcome dataset.",
+    "Missing inputs are treated as zero in some paths, which can understate risk.",
+    "The score has not been externally or prospectively validated and must not drive clinical decisions."
+  ],
+  "evidence": [
+    {
+      "label": "In-app readmission workflow",
+      "url": "/readmission",
+      "internal": true
+    },
+    {
+      "label": "Implementation",
+      "path": "src/lib/readmissionRisk.js",
+      "verified": true
+    }
+  ],
+  "artifacts": [
+    {
+      "kind": "implementation",
+      "path": "src/lib/readmissionRisk.js",
+      "tracked": true
+    },
+    {
+      "kind": "interface",
+      "path": "src/pages/ReadmissionForecast.jsx",
+      "tracked": true
+    }
+  ],
+  "governance": {
+    "model_type": "deterministic-readmission-heuristic",
+    "maintainer": "CURA MIND project",
+    "source_reference": "src/lib/readmissionRisk.js",
+    "external_source": null,
+    "intended_population": "Workflow demonstration only; not a validated patient population.",
+    "input_schema": {
+      "type": "object",
+      "required": ["losDays", "admissionType"],
+      "properties": {
+        "losDays": {"type": "number", "minimum": 0, "maximum": 30},
+        "admissionType": {"type": "string", "enum": ["emergent", "emergency", "urgent", "elective"]},
+        "edVisits6m": {"type": "number", "minimum": 0, "maximum": 10},
+        "comorbidities": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["mi", "chf", "pvd", "cevd", "dementia", "copd", "ctd", "pud", "liver_mild", "t2d", "t2d_comp", "ckd_moderate", "tumor_solid", "liver_severe"]
+          }
+        },
+        "hemoglobin": {"type": "number", "minimum": 4, "maximum": 20, "nullable": true},
+        "sodium": {"type": "number", "minimum": 110, "maximum": 160, "nullable": true},
+        "polypharmacyCount": {"type": "number", "minimum": 0, "maximum": 25},
+        "dischargedOnWeekend": {"type": "boolean"},
+        "livesAlone": {"type": "boolean"},
+        "followupScheduled": {"type": "boolean"}
+      }
+    },
+    "output_schema": {"type": "object", "properties": {"score": {"type": "number"}, "band": {"type": "string"}}},
+    "version_history": [{"version": "2026.11.20", "status": "current", "source": "tracked implementation and registry record"}],
+    "release_history_status": "recorded-current-version-only",
+    "monitoring": {
+      "status": "offline-only",
+      "drift": "unavailable-no-continuous-comparable-stream",
+      "failures": "recorded-in-local-OMNI-audit-when-executed"
+    }
+  },
+  "schema_version": 1,
+  "last_verified_at": "2026-11-20T00:00:00Z"
+}

@@ -1,0 +1,63 @@
+# FILE CONTENT EXTRACTION ENGINE
+
+## Implement appropriate extractors depending on the file type
+
+### PDF
+- Extract text from all readable pages
+- Detect page boundaries
+- Extract tables where possible
+- Preserve page numbers
+- Detect scanned PDFs
+- Use OCR when a PDF contains images instead of extractable text
+- Extract embedded images where appropriate
+- Allow page-specific analysis
+
+### Word documents
+- Extract paragraphs
+- Extract headings
+- Extract tables
+- Preserve document structure
+- Identify sections and key information
+
+### Excel and CSV
+- Detect sheets
+- Extract column headers
+- Identify numerical and categorical columns
+- Detect missing values
+- Detect duplicates
+- Identify data types
+- Generate previews
+- Calculate statistical summaries
+- Detect possible target/label columns
+- Identify class distributions
+- Detect outliers where appropriate
+- Support large datasets without loading all records into memory
+
+### Images
+- Analyze image content
+- Use OCR to extract visible text
+- Detect charts, tables, diagrams, scientific figures, and relevant visual information where possible
+- Allow OMNI to explain the uploaded image
+- Extract numerical information from tables where OCR is reliable
+- Provide an image description and an analysis report
+
+### PowerPoint
+- Extract slide text
+- Extract tables
+- Analyze slide structure
+- Extract images
+- Preserve slide numbers
+- Allow slide-by-slide analysis
+
+### JSON and JSONL
+- Parse the actual content
+- Detect schemas and structures
+- Identify nested data
+- Identify records, fields, relationships, and inconsistencies
+- Support large JSONL files using streaming
+
+### Scientific and medical files
+- DICOM: support metadata inspection and, where supported, image preview; do not claim image interpretation
+- FHIR resources: identify resource types and extract structured fields
+- NIfTI: provide metadata and imaging support if appropriate libraries are available
+- Clearly distinguish successfully extracted information from unsupported or partially interpreted data

@@ -1,0 +1,42 @@
+# Never upload local secrets or build/runtime artifacts.
+.env
+.env.*
+.venv/
+node_modules/
+node_modules*.zip
+dist/
+.vercel/
+
+# Research data, trained model binaries, and analysis documents are not needed
+# by the static build. The UI reads src/data/uciReadmissionEvidence.json.
+research/
+reports/
+competition/
+CURAMIND_ADDITIVE_UPGRADE_REPORT.md
+*.md
+*.zip
+
+# Local caches and generated bundles
+**/__pycache__/
+**/*.pyc
+index-*.js
+index-*.css
+
+# Legacy Python/backend/migration work that is not part of the Vite build
+backend/
+liver-cirrhosis-ai/
+alembic/
+alembic.ini
+docs/
+scripts/
+ai/
+health/
+*.py
+*.data
+*.names
+*.txt
+*.yaml
+build-heart-data.mjs
+gen_engine.cjs
+.package-lock.json
+state.json

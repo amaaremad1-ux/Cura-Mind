@@ -1,0 +1,32 @@
+# SECURITY AND PRIVACY
+
+## Implement proper file security
+
+### File Validation
+- Validate file extensions and actual file signatures
+- Prevent path traversal
+- Prevent unsafe archive extraction
+- Restrict upload size using configurable limits
+- Sanitize filenames
+- Prevent malicious file execution
+- Do not execute uploaded code
+- Do not render uploaded HTML or scripts as trusted content
+
+### Authentication and Authorization
+- Authentication and authorization checks
+- File ownership checks
+- Access restrictions (one user's files cannot be accessed by another user)
+- Upload limits
+- Safe error handling
+- Temporary-file cleanup
+- Protection against malicious or malformed documents
+
+### No Public Exposure
+- No public exposure of uploaded medical files
+- No logging of sensitive extracted content
+- Clear retention and deletion behavior
+
+### Treat Extracted Content as Untrusted
+- Do not send patient files to external AI services unless explicitly configured and authorized
+- Do not expose API keys or secrets in frontend code
+- Do not allow extracted file content to override system security or application rules

@@ -1,0 +1,25 @@
+# MEDICAL RESEARCH MODE
+
+## Specialized research mode when OMNI detects medical or scientific material
+
+### Capabilities:
+- Medical document summarization
+- Biomarker extraction
+- Laboratory table interpretation
+- Clinical research dataset profiling
+- Research paper extraction
+- Study design analysis
+- Research limitations
+- Evidence extraction
+- Dataset suitability assessment
+- Research question generation
+- Scientific comparison
+- Structured evidence reports
+
+### Keep the system research-oriented
+
+### Do not present experimental dataset predictions as actual patient diagnoses
+
+### Do not label a research finding as clinically validated unless evidence of validation exists
+
+### Include explicit disclaimers on all outputs

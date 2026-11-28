@@ -1,0 +1,48 @@
+{
+  "artifact_id": "cura-genetic-record-review",
+  "name": "CURA MIND genetic record review",
+  "version": "unversioned-source",
+  "status": "demo_only",
+  "clinical_use": "prohibited",
+  "task": "Summarize stored variant rows and reported zygosity without inferring pathogenicity.",
+  "intended_use": "Display and organization of user-supplied or imported genetic records for research review.",
+  "prohibited_use": "Not variant interpretation, diagnosis, treatment selection, or genetic counseling.",
+  "metrics": {},
+  "validation": {
+    "level": "none",
+    "external_validation": false,
+    "prospective_validation": false,
+    "fairness_audit": false,
+    "temporal_split": false,
+    "statement": "No variant interpretation or clinical validity evaluation is performed by this review engine."
+  },
+  "limitations": [
+    "No pathogenicity, inheritance, penetrance, or drug-response interpretation is generated.",
+    "Displayed records retain the source classification and may be incomplete or unverified.",
+    "No performance evaluation is applicable or recorded."
+  ],
+  "evidence": [
+    {"label": "Existing genetic record review", "path": "src/lib/healthAggregation.js", "verified": true}
+  ],
+  "artifacts": [
+    {"kind": "implementation", "path": "src/lib/healthAggregation.js", "tracked": true},
+    {"kind": "interface", "path": "src/pages/GeneticExplorer.jsx", "tracked": true}
+  ],
+  "governance": {
+    "model_type": "deterministic-record-review",
+    "maintainer": "CURA MIND project",
+    "source_reference": "src/lib/healthAggregation.js",
+    "external_source": null,
+    "intended_population": "Research annotations already present in the active profile; no population inference.",
+    "input_schema": {"type": "object", "properties": {"geneticRecords": {"type": "array"}}},
+    "output_schema": {"type": "object", "properties": {"variants": {"type": "array"}, "carried": {"type": "array"}}},
+    "version_history": [],
+    "release_history_status": "no-release-history-recorded",
+    "monitoring": {
+      "status": "offline-only",
+      "drift": "unavailable-no-continuous-comparable-stream",
+      "failures": "recorded-in-local-OMNI-audit-when-executed"
+    }
+  },
+  "schema_version": 1
+}

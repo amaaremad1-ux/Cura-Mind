@@ -1,0 +1,29 @@
+# LARGE DATASET SUPPORT
+
+## System designed for large datasets, including hundreds of thousands or millions of records
+
+### Implement:
+- Chunked file reading
+- Streaming processing
+- Background processing
+- Database batching
+- Pagination
+- Progress tracking
+- Memory-efficient parsing
+- Processing cancellation
+- Resumable processing where practical
+- Dataset previews rather than loading all records into the UI
+- Efficient indexing
+- Server-side filtering and querying
+
+### Example: 3 million medical records
+- Must not cause browser to freeze or crash
+- Use appropriate existing infrastructure or implement proper scalable processing design
+
+### Key Techniques:
+- Streamed file processing (never load all records into memory)
+- Chunked database inserts (batch size configurable)
+- Paginated UI display (maximum 100-500 rows per page)
+- Progress indicators for long-running operations
+- Processing cancellation support
+- Resumable processing (support interrupted operations restarting from checkpoint)

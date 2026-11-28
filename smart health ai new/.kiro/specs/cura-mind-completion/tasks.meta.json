@@ -1,0 +1,506 @@
+{
+  "pbtResults": {},
+  "executionHistory": {
+    "1.1 Read `src/pages/Experiments.jsx` to understand what simulated-metric code exists and identify all imports to remove": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449238662
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449245250
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449270629
+      }
+    ],
+    "1.2 Replace the page body: remove `simulateMetrics`, synthetic dataset config, and simulated form; import and render `ModelEvaluationLab` from `src/components/ModelEvaluationLab.jsx`": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449238832
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449274069
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449307637
+      }
+    ],
+    "1.3 Keep the `export default function Experiments()` name and confirm the `/experiments` route in `src/App.jsx` is unchanged": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449238946
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449312899
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449349073
+      }
+    ],
+    "1.4 Add `src/pages/Experiments.test.jsx` with smoke tests: page renders without crash, shows empty-state text when no evaluations exist, and accepts a valid prediction rows JSON input": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449239021
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449361711
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450066388
+      }
+    ],
+    "1.5 Run `npm test` and confirm all tests pass with no regressions": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449239109
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450139309
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450541928
+      }
+    ],
+    "2.1 Read `src/pages/ValidationStudy.jsx` to understand the current component structure": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449239211
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449277050
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449308276
+      }
+    ],
+    "2.2 Add a `<div className=\"notice-banner tone-border-warn\">` before the first `<Panel>` explaining the PRNG-generated nature of all pairs and that no real device or reference laboratory is involved": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449239279
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449316919
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449348435
+      }
+    ],
+    "2.3 Add a React Router `<Link to=\"/uci-readmission-evidence\">` inside the banner pointing to the only real-data validation page": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449239343
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449359693
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450065493
+      }
+    ],
+    "3.1 PatientTimeline.jsx: read the existing chart section; if it uses synthetic/static data, replace with data derived from `appData.bloodTests` grouped by analyte and date; add empty-state `<div className=\"empty-state\">` when `bloodTests` is empty": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449239416
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449277786
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449306557
+      }
+    ],
+    "3.2 BiomarkerMap.jsx: read the existing chart section; if it uses synthetic data, replace with counts derived from `appData.biomarkers` grouped by `.status`; add empty-state when `biomarkers` is empty": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449239497
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449318025
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449356165
+      }
+    ],
+    "3.3 ClinicalDataExplorer.jsx: read the existing chart section; if it uses synthetic data, replace with counts derived from `appData.medicalRecords` grouped by `.category`; add empty-state when `medicalRecords` is empty": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449239578
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449318284
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449350078
+      }
+    ],
+    "3.4 ResearchIntelligenceWorkspace.jsx: read the evidence-classification chart section; if it uses synthetic data, replace with counts derived from `researchWorkspace.evidenceClaims` grouped by `.claimType`; add empty-state when no claims exist": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449239657
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449360302
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450064621
+      }
+    ],
+    "3.5 ModelRegistry.jsx: read the evaluation-history chart section; if it uses synthetic data, replace with data from `researchWorkspace.modelEvaluations` sorted by `.createdAt`; add empty-state when no evaluations exist": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449239735
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449360724
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450070386
+      }
+    ],
+    "3.6 For each of the five pages: confirm no chart component receives a zero-filled or placeholder array; verify empty state is a distinct UI element": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449239806
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450074701
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450131460
+      }
+    ],
+    "4.1 Read `src/App.jsx` and collect all registered `<Route path=...>` values into a checklist": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449239879
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449278090
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449308625
+      }
+    ],
+    "4.2 Read `src/data/navigation.js` and collect all `to:` values into a checklist": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449239995
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449317358
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449350652
+      }
+    ],
+    "4.3 Cross-reference: identify any `to:` value in navigation.js that has no matching route in App.jsx": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449240097
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449361166
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450131771
+      }
+    ],
+    "4.4 For each mismatch found: add the missing `<Route>` import and registration in `src/App.jsx`, or correct the `to:` path in navigation.js — whichever is accurate": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449240173
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450075789
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450135850
+      }
+    ],
+    "4.5 Verify that `/file-intelligence`, `/omni-ai`, `/global-platforms`, `/research-intelligence`, `/consent-records`, `/validation-reports`, and `/research-projects` are all reachable routes": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449240250
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450138997
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450542543
+      }
+    ],
+    "5.1 Run `npm run lint`; confirm exit code 0; record the warning count in a comment": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449240360
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450545969
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795451062354
+      }
+    ],
+    "5.2 Run `npm test`; confirm ≥ 191 tests pass; if any test fails, fix the regression before proceeding": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449240479
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450549300
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795451062990
+      }
+    ],
+    "5.3 Run `npm run build`; confirm exit code 0; record any new chunk-size warnings": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449240547
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450549701
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795451063394
+      }
+    ],
+    "5.4 Run `python -m pytest backend`; confirm ≥ 63 tests pass": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449240619
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450550070
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795451063756
+      }
+    ],
+    "5.5 Write the final counts and exit codes into a brief summary comment in this tasks file": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449240701
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795451070856
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795451091391
+      }
+    ],
+    "6.1 Stage all modified and untracked source files; explicitly exclude `.db` files, `*.pyc`, `dist/`, `.env`, `node_modules`, and scratch helper scripts (`.*_mig_*.py`, `.write_migration_*.py`)": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449240802
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795451094848
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795451305510
+      }
+    ],
+    "6.2 Create the commit on branch `feat/t0-foundation` with message: `feat: complete CURA MIND — evaluation lab, honest charts, navigation audit, verification pass`": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449240881
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795451308731
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795451350552
+      }
+    ],
+    "6.3 Run `git log --oneline -3` to confirm the commit is recorded and report the hash": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795449240966
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795451353592
+      },
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795451410022
+      }
+    ],
+    "2. Add prominent disclaimer to ValidationStudy page": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450065575
+      }
+    ],
+    "3. Wire scientific charts to real AppDataContext data": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450131518
+      }
+    ],
+    "1. Replace simulated Experiments page with real ModelEvaluationLab": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450542016
+      }
+    ],
+    "4. Navigation and route integrity audit": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795450542589
+      }
+    ],
+    "5. Full verification pass": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795451091480
+      }
+    ],
+    "6. Commit working tree": [
+      {
+        "executionId": "cac1f750-5e99-4620-be55-0965fc410c23",
+        "chatSessionId": "sess_33145786-510e-428c-a531-588eef7c2969",
+        "timestamp": 1795451410087
+      }
+    ]
+  }
+}

@@ -1,0 +1,61 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Local Netlify folder
+.netlify
+.env
+.vercel
+.env*
+!.env.example
+
+# Research data and trained artifacts (reproducible from the official source;
+# metrics/provenance JSON under artifacts/ are intentionally tracked).
+research/**/data/raw/
+research/**/data/interim/
+research/**/data/processed/
+research/**/artifacts/*.joblib
+research/**/artifacts/*.pkl
+research/**/artifacts/*.zip
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.pytest-tmp/
+.pytest_cache/
+
+# Test and E2E output
+test-results/
+playwright-report/
+blob-report/
+coverage/
+
+# Local SQLite databases and migration scratch files (never commit patient or
+# development data).
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+

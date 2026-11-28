@@ -1,0 +1,578 @@
+# Migration: 001_initial_schema
+
+from alembic import op
+import sqlalchemy as sa
+from sqlalchemy.dialects import postgresql
+
+revision = '001_initial_schema'
+down_revision = None
+branch_labels = None
+depends_on = None
+
+
+def upgrade():
+    # ---------- Users ----------
+    op.create_table(
+        'users',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('email', sa.String(length=255), nullable=False),
+        sa.Column('password_hash', sa.String(length=255), nullable=False),
+        sa.Column('role', sa.String(length=20), nullable=True),
+        sa.Column('first_name', sa.String(length=100), nullable=True),
+        sa.Column('last_name', sa.String(length=100), nullable=True),
+        sa.Column('institution', sa.String(length=255), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.Column('updated_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('email'),
+    )
+    op.create_check_constraint('check_users_role', 'users', "role IN ('admin','clinician','researcher','patient','site_admin')")
+
+
+    # ---------- PatientProfiles ----------
+    op.create_table(
+        'patient_profiles',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('user_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('profile_type', sa.String(length=30), nullable=True),
+        sa.Column('first_name', sa.String(length=100), nullable=False),
+        sa.Column('last_name', sa.String(length=100), nullable=True),
+        sa.Column('sex', sa.String(length=20), nullable=True),
+        sa.Column('date_of_birth', sa.DATE(), nullable=True),
+        sa.Column('height_cm', sa.Numeric(precision=5, scale=2), nullable=True),
+        sa.Column('weight_kg', sa.Numeric(precision=5, scale=2), nullable=True),
+        sa.Column('profile_data', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('consent_version', sa.String(length=30), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.Column('updated_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+    op.create_index('ix_patient_profiles_user_created', 'patient_profiles', ['user_id', 'created_at'])
+    op.create_index('ix_patient_profiles_user', 'patient_profiles', ['user_id'])
+
+    # ---------- MedicalRecords ----------
+    op.create_table(
+        'medical_records',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('patient_profile_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('record_type', sa.String(length=30), nullable=True),
+        sa.Column('title', sa.String(length=255), nullable=True),
+        sa.Column('raw_document', sa.Text(), nullable=True),
+        sa.Column('content', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('source', sa.String(length=100), nullable=True),
+        sa.Column('department', sa.String(length=30), nullable=True),
+        sa.Column('date_recorded', sa.TIMESTAMP(), nullable=True),
+        sa.Column('date_extracted', sa.TIMESTAMP(), nullable=True),
+        sa.Column('status', sa.String(length=20), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.Column('updated_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['patient_profile_id'], ['patient_profiles.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+    op.create_index('ix_medical_records_patient', 'medical_records', ['patient_profile_id', 'date_recorded'])
+    op.create_index('ix_medical_records_status', 'medical_records', ['extraction_status'])
+
+
+    # ---------- LaboratoryTests ----------
+    op.create_table(
+        'laboratory_tests',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('patient_profile_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('test_name', sa.String(length=200), nullable=False),
+        sa.Column('value', sa.Numeric(), nullable=True),
+        sa.Column('unit', sa.String(length=20), nullable=True),
+        sa.Column('reference_range', sa.String(length=200), nullable=True),
+        sa.Column('lab_code', sa.String(length=50), nullable=True),
+        sa.Column('date_performed', sa.TIMESTAMP(), nullable=True),
+        sa.Column('source', sa.String(length=200), nullable=True),
+        sa.Column('notes', sa.Text(), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['patient_profile_id'], ['patient_profiles.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+    op.create_index('ix_labs_patient_date', 'laboratory_tests', ['patient_profile_id', 'date_performed'])
+
+    # ---------- Biomarkers ----------
+    op.create_table(
+        'biomarkers',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('patient_profile_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('name', sa.String(length=100), nullable=False),
+        sa.Column('value', sa.Numeric(), nullable=False),
+        sa.Column('unit', sa.String(length=20), nullable=False),
+        sa.Column('reference_range', sa.String(length=100), nullable=True),
+        sa.Column('date_measured', sa.TIMESTAMP(), nullable=False),
+        sa.Column('trend_index', sa.Integer(), nullable=True),
+        sa.Column('creator', sa.String(length=100), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['patient_profile_id'], ['patient_profiles.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+    op.create_index('ix_biomarkers_patient_date', 'biomarkers', ['patient_profile_id', 'date_measured'])
+
+    # ---------- Diseases ----------
+    op.create_table(
+        'diseases',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('name', sa.String(length=150), nullable=False),
+        sa.Column('icd10_code', sa.String(length=20), nullable=True),
+        sa.Column('omim_id', sa.String(length=20), nullable=True),
+        sa.Column('meSH_terms', postgresql.ARRAY(sa.Text()), nullable=True),
+        sa.Column('category', sa.String(length=50), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('name'),
+        sa.UniqueConstraint('icd10_code'),
+    )
+
+    # ---------- Genes ----------
+    op.create_table(
+        'genes',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('symbol', sa.String(length=50), nullable=False),
+        sa.Column('name', sa.String(length=255), nullable=True),
+        sa.Column('chromosome', sa.String(length=20), nullable=True),
+        sa.Column('start_pos', sa.BigInteger(), nullable=True),
+        sa.Column('end_pos', sa.BigInteger(), nullable=True),
+        sa.Column('source', sa.String(length=50), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('symbol'),
+    )
+
+    # ---------- GeneticVariants ----------
+    op.create_table(
+        'genetic_variants',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('gene_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('variant_id', sa.String(length=100), nullable=False),
+        sa.Column('clinvar_id', sa.String(length=50), nullable=True),
+        sa.Column('clinical_significance', sa.String(length=30), nullable=True),
+        sa.Column('genotype', sa.String(length=50), nullable=True),
+        sa.Column('allele_frequency', sa.Numeric(precision=8, scale=6), nullable=True),
+        sa.Column('phenotype_or_disease', postgresql.ARRAY(sa.Text()), nullable=True),
+        sa.Column('drug_interactions', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('source', sa.String(length=50), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['gene_id'], ['genes.id'], ondelete='SET NULL'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+    op.create_index('ix_variants_gene_class', 'genetic_variants', ['gene_id', 'clinical_significance'])
+
+
+    # ---------- FamilyHistory ----------
+    op.create_table(
+        'family_history',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('patient_profile_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('relative_name', sa.String(length=100), nullable=True),
+        sa.Column('relationship', sa.String(length=30), nullable=True),
+        sa.Column('condition', sa.String(length=150), nullable=True),
+        sa.Column('age_diagnosed', sa.Integer(), nullable=True),
+        sa.Column('notes', sa.Text(), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['patient_profile_id'], ['patient_profiles.id'], ondelete='CASCADE'),
+        sa.ForeignKeyConstraint(['condition'], ['diseases.name'], ondelete='SET NULL'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+
+    # ---------- EnvironmentalExposures ----------
+    op.create_table(
+        'environmental_exposures',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('patient_profile_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('exposure_type', sa.String(length=50), nullable=True),
+        sa.Column('location', sa.String(length=200), nullable=True),
+        sa.Column('start_date', sa.DATE(), nullable=True),
+        sa.Column('end_date', sa.DATE(), nullable=True),
+        sa.Column('duration_months', sa.Integer(), nullable=True),
+        sa.Column('severity', sa.String(length=20), nullable=True),
+        sa.Column('notes', sa.Text(), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['patient_profile_id'], ['patient_profiles.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+
+    # ---------- MedicalDocuments ----------
+    op.create_table(
+        'medical_documents',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('patient_profile_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('document_type', sa.String(length=30), nullable=True),
+        sa.Column('file_name', sa.String(length=255), nullable=False),
+        sa.Column('content_type', sa.String(length=100), nullable=True),
+        sa.Column('object_key', sa.String(length=500), nullable=True),
+        sa.Column('file_size_bytes', sa.BigInteger(), nullable=True),
+        sa.Column('sha256', sa.String(length=64), nullable=True),
+        sa.Column('extraction_status', sa.String(length=20), nullable=True),
+        sa.Column('extraction_notes', sa.Text(), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.Column('updated_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['patient_profile_id'], ['patient_profiles.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+
+
+    # ---------- Datasets ----------
+    op.create_table(
+        'datasets',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('name', sa.String(length=255), nullable=False),
+        sa.Column('source', sa.String(length=150), nullable=False),
+        sa.Column('official_url', sa.Text(), nullable=True),
+        sa.Column('license', sa.String(length=100), nullable=True),
+        sa.Column('access_requirements', sa.Text(), nullable=True),
+        sa.Column('record_count', sa.BigInteger(), nullable=True),
+        sa.Column('patient_count', sa.BigInteger(), nullable=True),
+        sa.Column('feature_count', sa.Integer(), nullable=True),
+        sa.Column('disease_category', sa.String(length=50), nullable=True),
+        sa.Column('collection_period', sa.String(length=100), nullable=True),
+        sa.Column('geographic_representation', sa.String(length=200), nullable=True),
+        sa.Column('missing_value_pct', sa.Numeric(precision=5, scale=2), nullable=True),
+        sa.Column('duplicate_pct', sa.Numeric(precision=5, scale=2), nullable=True),
+        sa.Column('quality_score', sa.Numeric(precision=3, scale=2), nullable=True),
+        sa.Column('intended_use', sa.Text(), nullable=True),
+        sa.Column('limitations', sa.Text(), nullable=True),
+        sa.Column('version', sa.String(length=30), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('name'),
+    )
+
+    # ---------- DatasetRecords ----------
+    op.create_table(
+        'dataset_records',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('dataset_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('record_id', sa.String(length=100), nullable=False),
+        sa.Column('patient_id', sa.String(length=100), nullable=True),
+        sa.Column('visit_id', sa.String(length=100), nullable=True),
+        sa.Column('measurement_ids', postgresql.ARRAY(sa.String(length=100)), nullable=True),
+        sa.Column('source_row', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['dataset_id'], ['datasets.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+
+    # ---------- MedicalReferences ----------
+    op.create_table(
+        'medical_references',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('title', sa.String(length=500), nullable=False),
+        sa.Column('authors', sa.Text(), nullable=True),
+        sa.Column('journal', sa.String(length=150), nullable=True),
+        sa.Column('year', sa.Integer(), nullable=True),
+        sa.Column('doi', sa.String(length=100), nullable=True),
+        sa.Column('pmid', sa.String(length=20), nullable=True),
+        sa.Column('pmcid', sa.String(length=20), nullable=True),
+        sa.Column('url', sa.Text(), nullable=True),
+        sa.Column('evidence_type', sa.String(length=50), nullable=True),
+        sa.Column('source_db', sa.String(length=50), nullable=True),
+        sa.Column('abstract', sa.Text(), nullable=True),
+        sa.Column('embedding', postgresql.VECTOR(length=768), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('doi'),
+    )
+    op.create_index('ix_references_pmid', 'medical_references', ['pmid'])
+    op.create_index('ix_references_source_db', 'medical_references', ['source_db'])
+
+    # ---------- AIModels ----------
+    op.create_table(
+        'ai_models',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('model_name', sa.String(length=120), nullable=False),
+        sa.Column('disease', sa.String(length=150), nullable=True),
+        sa.Column('architecture', sa.String(length=100), nullable=True),
+        sa.Column('dataset_name', sa.String(length=255), nullable=True),
+        sa.Column('target_variable', sa.String(length=150), nullable=True),
+        sa.Column('features', postgresql.ARRAY(sa.Text()), nullable=True),
+        sa.Column('training_population', sa.String(length=255), nullable=True),
+        sa.Column('validation_population', sa.String(length=255), nullable=True),
+        sa.Column('sensitivity', sa.Numeric(precision=5, scale=4), nullable=True),
+        sa.Column('specificity', sa.Numeric(precision=5, scale=4), nullable=True),
+        sa.Column('precision', sa.Numeric(precision=5, scale=4), nullable=True),
+        sa.Column('recall', sa.Numeric(precision=5, scale=4), nullable=True),
+        sa.Column('f1_score', sa.Numeric(precision=5, scale=4), nullable=True),
+        sa.Column('auroc', sa.Numeric(precision=5, scale=4), nullable=True),
+        sa.Column('auprc', sa.Numeric(precision=5, scale=4), nullable=True),
+        sa.Column('calibration', sa.Text(), nullable=True),
+        sa.Column('model_version', sa.String(length=30), nullable=True),
+        sa.Column('training_date', sa.TIMESTAMP(), nullable=True),
+        sa.Column('validation_date', sa.TIMESTAMP(), nullable=True),
+        sa.Column('status', sa.String(length=20), nullable=True),
+        sa.Column('limitations', sa.Text(), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.Column('updated_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.PrimaryKeyConstraint('id'),
+    )
+
+    # ---------- ModelVersions ----------
+    op.create_table(
+        'model_versions',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('model_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('version', sa.String(length=30), nullable=False),
+        sa.Column('architecture', sa.String(length=100), nullable=True),
+        sa.Column('hyperparameters', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('training_date', sa.TIMESTAMP(), nullable=True),
+        sa.Column('random_seed', sa.Integer(), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['model_id'], ['ai_models.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+
+    # ---------- Predictions ----------
+    op.create_table(
+        'predictions',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('patient_profile_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('model_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('model_version_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('prediction_type', sa.String(length=50), nullable=False),
+        sa.Column('value', sa.Numeric(), nullable=False),
+        sa.Column('confidence', sa.Numeric(precision=5, scale=4), nullable=False),
+        sa.Column('timestamp', sa.TIMESTAMP(), nullable=False),
+        sa.Column('request_data', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('status', sa.String(length=20), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['patient_profile_id'], ['patient_profiles.id'], ondelete='CASCADE'),
+        sa.ForeignKeyConstraint(['model_id'], ['ai_models.id'], ondelete='SET NULL'),
+        sa.ForeignKeyConstraint(['model_version_id'], ['model_versions.id'], ondelete='SET NULL'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+    op.create_index('ix_predictions_patient', 'predictions', ['patient_profile_id', 'timestamp'])
+    op.create_index('ix_predictions_model', 'predictions', ['model_id'])
+
+    # ---------- PredictionExplanations ----------
+    op.create_table(
+        'prediction_explanations',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('prediction_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('model_version_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('explanation_type', sa.String(length=30), nullable=True),
+        sa.Column('contribution_scores', postgresql.JSONB(astext_type=sa.Text()), nullable=False),
+        sa.Column('variables', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('confidence_intervals', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('model_version', sa.String(length=30), nullable=True),
+        sa.Column('dataset_provenance', sa.String(length=255), nullable=True),
+        sa.Column('validation_info', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('limitations', sa.Text(), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['prediction_id'], ['predictions.id'], ondelete='CASCADE'),
+        sa.ForeignKeyConstraint(['model_version_id'], ['model_versions.id'], ondelete='SET NULL'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+    op.create_index('ix_explanations_pred', 'prediction_explanations', ['prediction_id'])
+
+
+    # ---------- ValidationReports ----------
+    op.create_table(
+        'validation_reports',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('model_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('validation_type', sa.String(length=30), nullable=True),
+        sa.Column('dataset_source', sa.String(length=255), nullable=True),
+        sa.Column('population', sa.String(length=255), nullable=True),
+        sa.Column('sensitivity', sa.Numeric(precision=5, scale=4), nullable=True),
+        sa.Column('specificity', sa.Numeric(precision=5, scale=4), nullable=True),
+        sa.Column('auroc', sa.Numeric(precision=5, scale=4), nullable=True),
+        sa.Column('auprc', sa.Numeric(precision=5, scale=4), nullable=True),
+        sa.Column('report_url', sa.Text(), nullable=True),
+        sa.Column('status', sa.String(length=20), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['model_id'], ['ai_models.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+
+    # ---------- ClinicalScores ----------
+    op.create_table(
+        'clinical_scores',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('patient_profile_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('score_type', sa.String(length=30), nullable=True),
+        sa.Column('score_value', sa.Numeric(), nullable=True),
+        sa.Column('components', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('published_cutoffs', sa.String(length=200), nullable=True),
+        sa.Column('computed_at', sa.TIMESTAMP(), nullable=False),
+        sa.Column('inputs', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['patient_profile_id'], ['patient_profiles.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+    op.create_index('ix_scores_patient', 'clinical_scores', ['patient_profile_id', 'score_type', 'computed_at'])
+
+    # ---------- RiskAssessments ----------
+    op.create_table(
+        'risk_assessments',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('patient_profile_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('score_type', sa.String(length=30), nullable=True),
+        sa.Column('score_value', sa.Numeric(), nullable=True),
+        sa.Column('prediction_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.Column('updated_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['patient_profile_id'], ['patient_profiles.id'], ondelete='CASCADE'),
+        sa.ForeignKeyConstraint(['prediction_id'], ['predictions.id'], ondelete='SET NULL'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+    op.create_index('ix_risk_patient', 'risk_assessments', ['patient_profile_id', 'created_at'])
+
+
+
+    # ---------- Notifications ----------
+    op.create_table(
+        'notifications',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('user_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('type', sa.String(length=30), nullable=True),
+        sa.Column('title', sa.String(length=200), nullable=True),
+        sa.Column('body', sa.Text(), nullable=True),
+        sa.Column('is_read', sa.Boolean(), server_default=sa.text('false'), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['user_id'], ['users.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+
+    # ---------- AuditLogs ----------
+    op.create_table(
+        'audit_logs',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('actor_type', sa.String(length=20), nullable=True),
+        sa.Column('actor_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('action', sa.String(length=100), nullable=False),
+        sa.Column('model_name', sa.String(length=120), nullable=True),
+        sa.Column('resource_type', sa.String(length=50), nullable=True),
+        sa.Column('resource_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('ip_address', postgresql.INET(), nullable=True),
+        sa.Column('user_agent', sa.Text(), nullable=True),
+        sa.Column('payload', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('timestamp', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.PrimaryKeyConstraint('id'),
+    )
+    op.create_index('ix_audit_logs_timestamp', 'audit_logs', ['timestamp'])
+    op.create_index('ix_audit_logs_actor', 'audit_logs', ['actor_type'])
+
+    # ---------- ConsentRecords ----------
+    op.create_table(
+        'consent_records',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('profile_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('type', sa.String(length=30), nullable=True),
+        sa.Column('version', sa.String(length=30), nullable=True),
+        sa.Column('consent_given', sa.Boolean(), nullable=True),
+        sa.Column('consent_text', sa.Text(), nullable=True),
+        sa.Column('consent_document', sa.Text(), nullable=True),
+        sa.Column('consent_date', sa.DATE(), nullable=True),
+        sa.Column('withdrawal_date', sa.DATE(), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['profile_id'], ['patient_profiles.id'], ondelete='CASCADE'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+
+
+    # ---------- ResearchProjects ----------
+    op.create_table(
+        'research_projects',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('name', sa.String(length=200), nullable=False),
+        sa.Column('principal_investigator', sa.String(length=150), nullable=True),
+        sa.Column('institution', sa.String(length=200), nullable=True),
+        sa.Column('status', sa.String(length=20), nullable=True),
+        sa.Column('principal_investigator_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('ethical_approval', sa.String(length=100), nullable=True),
+        sa.Column('funding_source', sa.String(length=200), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['principal_investigator_id'], ['users.id'], ondelete='SET NULL'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+
+    # ---------- MedicalDevices ----------
+    op.create_table(
+        'medical_devices',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('device_name', sa.String(length=200), nullable=False),
+        sa.Column('manufacturer', sa.String(length=200), nullable=True),
+        sa.Column('intended_purpose', sa.Text(), nullable=True),
+        sa.Column('clinical_application', sa.Text(), nullable=True),
+        sa.Column('regulatory_status', sa.String(length=100), nullable=True),
+        sa.Column('supporting_evidence', sa.Text(), nullable=True),
+        sa.Column('limitations', sa.Text(), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.PrimaryKeyConstraint('id'),
+    )
+
+    # ---------- ClinicalTrials ----------
+    op.create_table(
+        'clinical_trials',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('nct_id', sa.String(length=50), nullable=False),
+        sa.Column('title', sa.String(length=500), nullable=True),
+        sa.Column('conditions', postgresql.ARRAY(sa.Text()), nullable=True),
+        sa.Column('interventions', postgresql.ARRAY(sa.Text()), nullable=True),
+        sa.Column('sponsor', sa.String(length=200), nullable=True),
+        sa.Column('phase', sa.String(length=20), nullable=True),
+        sa.Column('status', sa.String(length=30), nullable=True),
+        sa.Column('locations', postgresql.JSONB(astext_type=sa.Text()), nullable=True),
+        sa.Column('url', sa.Text(), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.PrimaryKeyConstraint('id'),
+        sa.UniqueConstraint('nct_id'),
+    )
+
+    # ---------- DataCleaningLogs ----------
+    op.create_table(
+        'data_cleaning_logs',
+        sa.Column('id', postgresql.UUID(as_uuid=True), nullable=False),
+        sa.Column('dataset_id', postgresql.UUID(as_uuid=True), nullable=True),
+        sa.Column('source', sa.String(length=100), nullable=True),
+        sa.Column('original_value', sa.Text(), nullable=True),
+        sa.Column('cleaned_value', sa.Text(), nullable=True),
+        sa.Column('rule_name', sa.String(length=100), nullable=True),
+        sa.Column('timestamp', sa.TIMESTAMP(), nullable=False),
+        sa.Column('reason', sa.Text(), nullable=True),
+        sa.Column('process_responsible', sa.String(length=100), nullable=True),
+        sa.Column('created_at', sa.TIMESTAMP(), server_default=sa.text('now()'), nullable=True),
+        sa.ForeignKeyConstraint(['dataset_id'], ['datasets.id'], ondelete='SET NULL'),
+        sa.PrimaryKeyConstraint('id'),
+    )
+    op.create_index('ix_cleaning_dataset', 'data_cleaning_logs', ['dataset_id'])
+    op.create_index('ix_cleaning_timestamp', 'data_cleaning_logs', ['timestamp'])
+
+    # ---------- Downgrade ----------
+    op.drop_index('ix_cleaning_timestamp', table_name='data_cleaning_logs')
+    op.drop_index('ix_cleaning_dataset', table_name='data_cleaning_logs')
+    op.drop_table('data_cleaning_logs')
+    op.drop_table('clinical_trials')
+    op.drop_table('medical_devices')
+    op.drop_table('research_projects')
+    op.drop_table('consent_records')
+    op.drop_table('audit_logs')
+    op.drop_table('notifications')
+    op.drop_table('risk_assessments')
+    op.drop_table('clinical_scores')
+    op.drop_table('validation_reports')
+    op.drop_table('prediction_explanations')
+    op.drop_table('predictions')
+    op.drop_table('model_versions')
+    op.drop_table('ai_models')
+    op.drop_table('medical_references')
+    op.drop_table('dataset_records')
+    op.drop_table('datasets')
+    op.drop_table('medical_documents')
+    op.drop_table('environmental_exposures')
+    op.drop_table('family_history')
+    op.drop_table('genetic_variants')
+    op.drop_table('genes')
+    op.drop_table('diseases')
+    op.drop_table('biomarkers')
+    op.drop_table('laboratory_tests')
+    op.drop_table('medical_records')
+    op.drop_table('patient_profiles')
+    op.drop_table('users')
+
+
+def downgrade():
+    pass

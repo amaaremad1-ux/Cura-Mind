@@ -1,0 +1,26 @@
+# OMNI FILE CHAT
+
+## Conversational workspace after uploading files
+
+### Example questions:
+- What is this file about?
+- Explain this dataset.
+- Analyze all the data.
+- What are the most important findings?
+- Compare these two files.
+- Find contradictions.
+- Extract the relevant biomarkers.
+- Identify all columns related to cardiovascular risk.
+- What research can be conducted using these data?
+- Run an evaluation using the diagnosis column.
+- Explain this chart.
+- Summarize this PDF.
+- Find the evidence for this conclusion.
+- Generate a complete research report.
+
+### AI should use the actual uploaded content
+
+### If files are too large to fit into model context:
+- Use chunking, indexing, retrieval, and targeted querying
+- Do not silently ignore content
+- Provide summaries of key sections rather than attempting to process entire large files at once

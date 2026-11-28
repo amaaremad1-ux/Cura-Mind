@@ -1,0 +1,24 @@
+# Smart Health AI backend runtime dependencies (T0 baseline).
+#
+# Versions below are pinned to the environment in which T0 was verified so a
+# fresh install and CI resolve the same graph. PostgreSQL drivers and Alembic
+# are range-pinned because they were not installed in the T0 verification
+# environment; they are required for the documented PostgreSQL deployment path.
+#
+# Password hashing uses bcrypt directly. passlib 1.7.4 is not compatible with
+# bcrypt 5.x (its backend detector raises ValueError for the 72-byte probe), so
+# passlib is intentionally absent.
+
+fastapi==0.162.0
+uvicorn==0.54.0
+pydantic==2.14.2
+pydantic-settings==2.16.3
+SQLAlchemy==2.1.9
+sqlmodel==0.0.50
+PyJWT==2.15.1
+bcrypt==5.0.0
+python-multipart==0.0.33
+
+# PostgreSQL deployment + migrations
+psycopg[binary]>=3.2,<4
+alembic>=1.13,<2

@@ -1,0 +1,32 @@
+# BACKEND ARCHITECTURE
+
+## Integrate into existing FastAPI and SQLModel architecture
+
+### Implement appropriate components:
+- File upload API
+- File metadata API
+- Processing status API
+- Extraction service
+- OCR service
+- Dataset profiling service
+- Document analysis service
+- OMNI integration service
+- Dataset evaluation service
+- File search service
+- File management service
+- Background task system
+- Report generation service
+
+### Database Models (add as needed, do not duplicate existing):
+- File metadata (filename, type, size, upload date, processing status, extracted-content status, analysis status, record count when applicable, dataset dimensions when applicable, file preview, analysis history, processing logs)
+- Processing jobs
+- Extracted content
+- Datasets
+- Analysis reports
+- Evaluations
+
+### Use proper migrations if the project has an established migration system
+
+### Implement real endpoints, validation, error handling, and authorization
+
+### Add access control and audit logging
