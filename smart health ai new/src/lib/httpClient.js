@@ -18,12 +18,13 @@ export const SESSION_COOKIE_NAME = 'cura_session';
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 const DEFAULT_TIMEOUT_MS = 20_000;
 
-// In production, authClient uses relative /api paths while dataStore may pass
-// absolute URLs. Resolve both through the same Vite API origin so cookies and
-// CSRF handling are consistent across every backend request.
+// Resolve both relative auth URLs and absolute data-store URLs through the
+// configured backend origin. This keeps cookies and CSRF behavior consistent.
 const API_BASE_URL = (() => {
   try {
-    return String(import.meta.env.VITE_API_BASE_URL || '').trim().replace(/\\/+$/, '');
+    let value = String(import.meta.env.VITE_API_BASE_URL || '').trim();
+    while (value.endsWith('/')) value = value.slice(0, -1);
+    return value;
   } catch {
     return '';
   }
@@ -31,8 +32,10 @@ const API_BASE_URL = (() => {
 
 function resolveRequestUrl(url) {
   const value = String(url || '');
-  if (!API_BASE_URL || /^https?:\\/\\//i.test(value)) return value;
-  return value.startsWith('/') ? `${API_BASE_URL}${value}` : `${API_BASE_URL}/${value}`;
+  if (!API_BASE_URL || value.startsWith('https://') || value.startsWith('http://')) {
+    return value;
+  }
+  return value.startsWith('/') ? API_BASE_URL + value : API_BASE_URL + '/' + value;
 }
 
 export class ApiError extends Error {
