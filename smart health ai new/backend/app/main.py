@@ -10,6 +10,9 @@ T0 recovery notes:
 """
 
 from contextlib import asynccontextmanager
+import logging
+import time
+import uuid
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -48,6 +51,35 @@ app = FastAPI(
     openapi_url="/api/openapi.json",
     lifespan=lifespan,
 )
+
+logger = logging.getLogger("cura_mind.http")
+
+
+@app.middleware("http")
+async def request_observability(request, call_next):
+    request_id = request.headers.get("X-Request-ID") or str(uuid.uuid4())
+    started = time.perf_counter()
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.exception(
+            "Unhandled API exception",
+            extra={"request_id": request_id, "method": request.method, "path": request.url.path},
+        )
+        raise
+    elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
+    logger.info(
+        "API request",
+        extra={
+            "request_id": request_id,
+            "method": request.method,
+            "path": request.url.path,
+            "status": response.status_code,
+            "elapsed_ms": elapsed_ms,
+        },
+    )
+    response.headers["X-Request-ID"] = request_id
+    return response
 
 # Security headers middleware
 setup_security_middleware(app)

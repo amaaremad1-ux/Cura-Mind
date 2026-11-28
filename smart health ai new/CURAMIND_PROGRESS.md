@@ -137,7 +137,7 @@ Documented:
 
 ## Current Full Verification
 
-- Vitest: 43 test files, 236 tests passed.
+- Vitest: 45 test files, 241 tests passed.
 - pytest: 71 tests passed.
 - Playwright: 3 Chromium smoke tests passed.
 - Production frontend build: passed.
@@ -160,7 +160,7 @@ Continue implementation of the remaining clinical-suite, evidence graph, ML and 
 
 ## Final Verification for This Checkpoint
 
-- Vitest: 43 test files / 236 tests passed.
+- Vitest: 46 test files / 243 tests passed.
 - pytest: 71 tests passed.
 - Playwright: 3 Chromium smoke tests passed.
 - Production build: passed.
@@ -185,3 +185,79 @@ Targeted verification:
 
 - SOAP draft workflow and report export suite: 15 tests passed.
 - Production build: passed.
+
+## Clinical Module Human-Review and Security Checkpoint
+
+Status: Remaining-module review/export and auth redirect audit implemented.
+
+Implemented:
+
+- Shared `needs_human_review` clinical-module report envelope and JSON/Markdown export.
+- Export actions for ambient SOAP, XAI, causal inference, digital twin, zero-knowledge simulation and multi-agent swarm.
+- Pharmacy camera capture no longer injects fabricated prescription text when OCR is unavailable.
+- Login post-auth redirect rejects protocol-relative/external destinations.
+- Logout documentation distinguishes local cookie clearing from stateless bearer-token revocation.
+- Auth/session/CSRF security tests targeted and passed.
+
+Not executed:
+
+- Live AI provider inference.
+- Live PostgreSQL migration.
+- Real OCR, binary DICOM/HL7 and speech transcription runtimes.
+
+## Batch 1 — Clinical, Evidence, Dataset and Platform Translation
+
+Status: Implemented and targeted verification passed.
+
+Implemented:
+
+- FAB patient board shows demo-vs-recorded telemetry, the corrected high-risk boundary, missing inputs and exportable review reports.
+- Readmission workflow adds explicit non-calibrated limitations and JSON/Markdown review export.
+- Smart Pharmacy adds allergy/reconciliation status, human-review/export controls and no fake OCR prescription text.
+- OOD guard labels its feed as fixed demonstration data and exports quarantine/reviewer evidence.
+- Dataset-quality information is displayed in file analysis overview cards.
+- 30-platform capability matrix remains an honest capability inventory: native/local/demo/external/not-implemented states are disclosed, and no partnership equivalence is claimed.
+
+Targeted verification:
+
+- FAB, clinical review and report tests: 5 tests passed.
+- Backend auth/security suite: 23 tests passed.
+- Production build: passed.
+
+## Batch 2 — Final Hardening
+
+Status: Backend hardening and observability implemented; full regression pending/then executed.
+
+Implemented:
+
+- Bounded patient profile, medical record, laboratory and biomarker list queries.
+- Rate-limit map pruning for expired guest and OMNI entries.
+- Request-ID response header and structured API access logging without payload bodies.
+- HTTPS enforcement for remote server API bases with localhost HTTP retained for development.
+- Existing SQLite/PostgreSQL migration and role/ownership boundaries preserved.
+
+## Final Batch 2 Verification
+
+- Vitest: 46 test files / 244 tests passed.
+- pytest: 72 tests passed.
+- Python compileall: passed.
+- Vite production build: passed.
+- Playwright Chromium: 3 smoke tests passed.
+
+## Part 16 Acceptance Status
+
+1. Existing functionality preserved: passed.
+2. OMNI source/context safeguards preserved: passed.
+3. UCI routing contamination prevented: passed.
+4. Uploaded files use real browser extraction: passed for implemented formats.
+5. Dataset reports and split/calibration helpers: passed for supplied real/tabular data.
+6. 30-platform capability translation: native/local/demo status tracked; no partnership equivalence claimed.
+7. 13 clinical suite modules: routes and disclosures audited; external runtime-dependent modules remain blocked honestly.
+8. Both OMNI workspaces: local/server isolation verified.
+9. Frontend/backend integration: passed for local and tested server routes.
+10. Database migrations: preserved; PostgreSQL runtime not executed.
+11. Authentication/authorization: passed in tests and production gates remain enforced.
+12. Sensitive data: protected in backend scopes and no request bodies logged.
+13. Test evidence: real execution records above.
+14. Unsupported capabilities: explicitly documented.
+15. Production deployment: not performed.

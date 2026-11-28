@@ -78,7 +78,18 @@ export function resolveDataMode(env = RUNTIME_ENV) {
 
 export function resolveApiBaseUrl(env = RUNTIME_ENV) {
   const raw = String(env?.VITE_API_BASE_URL || '').trim();
-  return raw.replace(/\/+$/, '');
+  if (!raw) return '';
+  let parsed;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    throw new Error('VITE_API_BASE_URL must be an absolute HTTP or HTTPS URL.');
+  }
+  const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && localHost)) {
+    throw new Error('The server API base URL must use HTTPS unless it is localhost or 127.0.0.1.');
+  }
+  return parsed.toString().replace(/\/+$/, '');
 }
 
 function defaultStorage() {

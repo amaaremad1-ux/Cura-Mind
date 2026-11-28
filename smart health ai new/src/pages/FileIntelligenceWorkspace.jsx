@@ -244,6 +244,25 @@ function FileDetail({
               </pre>
             </div>
           )}
+          {analysis.datasetQuality && (
+            <div className="info-card" style={{ gridColumn: '1 / -1' }}>
+              <p className="fact-note" style={{ margin: 0 }}>Dataset quality and leakage review</p>
+              <p style={{ margin: '6px 0 4px', fontSize: 12 }}>
+                Duplicates: {analysis.datasetQuality.duplicates} · Missing columns: {analysis.datasetQuality.missingness?.length ?? 0}
+              </p>
+              {analysis.datasetQuality.targetCandidates?.length > 0 && (
+                <p className="fact-note" style={{ margin: '4px 0' }}>
+                  Possible targets: {analysis.datasetQuality.targetCandidates.map((item) => item.name).join(', ')}
+                </p>
+              )}
+              {(analysis.datasetQuality.leakageWarnings ?? []).map((warning) => (
+                <p className="fact-note" role="note" key={warning} style={{ margin: '4px 0' }}>{warning}</p>
+              ))}
+              <p className="fact-note" style={{ margin: '6px 0 0' }}>
+                Exploratory only; no imputation, model training or predictive validity is claimed.
+              </p>
+            </div>
+          )}
         </div>
       )}
 

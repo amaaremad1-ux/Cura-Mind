@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { createClinicalModuleReview, exportClinicalModuleReview } from '../lib/clinicalModuleReview.js';
 import { PageShell, SectionCard, StatCard, Grid, Bar, StatusBadge } from '../components/ux/UxKit.jsx';
 
 /**
@@ -88,6 +89,19 @@ export default function PatientDigitalTwin() {
   const peakEffect = sim.effectAt(sim.Cmax);
   const margin = organ.toxic / sim.Cmax;
   const level = margin < 1.2 ? 'crit' : margin < 2 ? 'warn' : 'ok';
+  const exportReview = (format) => {
+    const envelope = createClinicalModuleReview({
+      systemId: 'patient-digital-twin',
+      reportType: 'synthetic-pkpd-twin-review',
+      sourceReferences: ['synthetic-twin:one-compartment-pkpd'],
+      findings: [{ type: 'virtual-scenario', organ: organ.label, doseMg: dose, functionPercent: sim.fn, cmax: sim.Cmax, auc: sim.AUC }],
+      warnings: ['Synthetic physiology only; no patient-specific fitted parameters.'],
+      limitations: ['Not validated for prescribing.', 'Real dosing requires therapeutic monitoring and a licensed prescriber.'],
+      uncertainty: { model: 'one-compartment teaching model', calibrated: false },
+      metrics: { cmaxMgPerL: sim.Cmax, aucMgHL: sim.AUC, halfLifeHours: sim.halfLife },
+    });
+    if (envelope.valid) exportClinicalModuleReview(envelope.report, format);
+  };
 
   return (
     <PageShell
@@ -97,18 +111,20 @@ export default function PatientDigitalTwin() {
       patientLead={`This is a computer copy of a demo patient's ${organ.plainOrgan}. We test the medicine on the copy first and watch what would happen over 24 hours — before anyone takes a real pill.`}
       guidance="Nothing here changes your treatment. It shows your team how they compare dose options safely."
       actions={
-        <select
-          value={organKey}
-          onChange={(e) => setOrganKey(e.target.value)}
-          className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-200"
-          aria-label="Organ system"
-        >
-          {Object.entries(ORGANS).map(([key, o]) => (
-            <option key={key} value={key}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={organKey}
+            onChange={(e) => setOrganKey(e.target.value)}
+            className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-200"
+            aria-label="Organ system"
+          >
+            {Object.entries(ORGANS).map(([key, o]) => (
+              <option key={key} value={key}>{o.label}</option>
+            ))}
+          </select>
+          <button type="button" className="rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-300" onClick={() => exportReview('json')}>Export JSON</button>
+          <button type="button" className="rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-300" onClick={() => exportReview('md')}>Export Markdown</button>
+        </div>
       }
     >
       <SectionCard title="Twin controls" subtitle="Drag to re-run the virtual trial instantly.">

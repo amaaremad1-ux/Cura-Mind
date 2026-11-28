@@ -10,9 +10,9 @@ import { useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
 
-function safeNextPath(location) {
+export function safeNextPath(location) {
   const candidate = location?.state?.from?.pathname ?? location?.state?.from;
-  if (typeof candidate !== 'string' || !candidate.startsWith('/')) return '/';
+  if (typeof candidate !== 'string' || !candidate.startsWith('/') || candidate.startsWith('//')) return '/';
   if (candidate.startsWith('/login')) return '/';
   return candidate;
 }

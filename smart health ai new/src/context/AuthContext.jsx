@@ -255,9 +255,9 @@ export function AuthProvider({ children, enabled = dataStore.mode === DATA_MODES
     try {
       await authLogout();
     } catch (logoutError) {
-      // Serve-side invalidation failed. Clear the browser state anyway so the
-      // account cannot be used accidentally, but report that the cookie may
-      // still be valid until it expires.
+      // Server cookie invalidation failed. Clear the browser state anyway, but
+      // do not claim that stateless bearer credentials or a previously issued
+      // JWT were revoked; the browser session will be removed locally.
       warning = describeError(logoutError);
     } finally {
       clearSession();

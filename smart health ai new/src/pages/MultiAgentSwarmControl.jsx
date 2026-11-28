@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { PageShell, SectionCard, StatCard, Grid, StatusBadge, Bar } from '../components/ux/UxKit.jsx';
 import { useRole } from '../context/RoleContext.jsx';
+import { createClinicalModuleReview, exportClinicalModuleReview } from '../lib/clinicalModuleReview.js';
 
 /**
  * Multi-Agent Swarm Control — live structured debate between four specialist
@@ -73,6 +74,24 @@ export default function MultiAgentSwarmControl() {
 
   const done = round >= current.rounds.length;
   const level = done ? (consensus.mean >= 0.65 ? 'crit' : 'warn') : 'warn';
+  const exportReview = (format) => {
+    const envelope = createClinicalModuleReview({
+      systemId: 'multi-agent-swarm-control',
+      reportType: 'scripted-swarm-debate-review',
+      sourceReferences: [`synthetic-swarm-case:${current.id}`],
+      findings: visible.map((entry) => ({
+        type: 'agent-round',
+        agent: entry.agent,
+        stance: entry.stance,
+        text: entry.text,
+      })),
+      warnings: ['Scripted synthetic debate only; no autonomous clinical decision is made.'],
+      limitations: ['Agent stances are not calibrated probabilities.', 'Human clinician final authority is required.'],
+      uncertainty: { disagreementSpread: consensus.sd, round, totalRounds: current.rounds.length },
+      metrics: { consensus: consensus.mean, disagreementSd: consensus.sd },
+    });
+    if (envelope.valid) exportClinicalModuleReview(envelope.report, format);
+  };
 
   return (
     <PageShell
@@ -82,7 +101,7 @@ export default function MultiAgentSwarmControl() {
       patientLead="Four computer specialists discuss your case out loud — one suggests, one checks the genes, one argues against, and one sums it up. Watching them disagree is what makes the answer safer."
       guidance="Disagreement between the agents is normal and healthy — it means the system is double-checking itself before anyone acts."
       actions={
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <select value={caseId} onChange={(e) => { setCaseId(e.target.value); setRound(1); }} className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-200" aria-label="Debate case">
             {CASES.map((c) => <option key={c.id} value={c.id}>{c.id}</option>)}
           </select>
@@ -92,6 +111,8 @@ export default function MultiAgentSwarmControl() {
           <button type="button" onClick={() => setRound(1)} className="rounded-full border border-slate-600 px-3 py-1.5 text-xs text-slate-400 hover:text-slate-200">
             Restart
           </button>
+          <button type="button" onClick={() => exportReview('json')} className="rounded-full border border-slate-600 px-3 py-1.5 text-xs text-slate-300">Export JSON</button>
+          <button type="button" onClick={() => exportReview('md')} className="rounded-full border border-slate-600 px-3 py-1.5 text-xs text-slate-300">Export Markdown</button>
         </div>
       }
     >

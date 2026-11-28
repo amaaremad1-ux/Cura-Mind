@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { PageShell, SectionCard, StatCard, Grid, DataTable, StatusBadge, Bar } from '../components/ux/UxKit.jsx';
 import { useRole } from '../context/RoleContext.jsx';
+import { createClinicalModuleReview, exportClinicalModuleReview } from '../lib/clinicalModuleReview.js';
 
 /**
  * Zero-Knowledge Genomics — ZKP protocol manager for privacy-preserving
@@ -93,6 +94,19 @@ export default function ZeroKnowledgeGenomics() {
   }, []);
 
   const executed = runs[req.id];
+  const exportReview = (format) => {
+    const envelope = createClinicalModuleReview({
+      systemId: 'zero-knowledge-genomics',
+      reportType: 'simulated-zkp-request-review',
+      sourceReferences: [`simulated-request:${req.id}`],
+      findings: [{ type: 'predicate', claim: req.claim, hiddenFields: req.hidden, released: req.released }],
+      warnings: ['All proof timing, soundness and verification status are simulated.'],
+      limitations: ['No real cryptographic implementation or genomic commitment was executed.', 'This does not establish an operational zero-knowledge protocol.'],
+      uncertainty: { executed: Boolean(executed), simulatedParameters: true },
+      metrics: { proofKb: req.proofKb, simulatedVerifyMs: req.verifyMs },
+    });
+    if (envelope.valid) exportClinicalModuleReview(envelope.report, format);
+  };
 
   return (
     <PageShell
@@ -102,11 +116,15 @@ export default function ZeroKnowledgeGenomics() {
       patientLead="You can prove a fact about your genes ('yes, I qualify for this study') without ever showing your DNA file — like proving you're over 18 by showing a badge, not your birth certificate."
       guidance="You stay in control: every share request lists exactly what is revealed and what stays hidden before you approve it."
       actions={
-        <select value={selected} onChange={(e) => { setSelected(e.target.value); setStage(0); }} className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-200" aria-label="Sharing request">
-          {REQUESTS.map((r) => (
-            <option key={r.id} value={r.id}>{r.id} — {r.partner}</option>
-          ))}
-        </select>
+        <div className="flex flex-wrap items-center gap-2">
+          <select value={selected} onChange={(e) => { setSelected(e.target.value); setStage(0); }} className="rounded-lg border border-slate-600 bg-slate-800 px-3 py-1.5 text-xs text-slate-200" aria-label="Sharing request">
+            {REQUESTS.map((r) => (
+              <option key={r.id} value={r.id}>{r.id} — {r.partner}</option>
+            ))}
+          </select>
+          <button type="button" className="rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-300" onClick={() => exportReview('json')}>Export JSON</button>
+          <button type="button" className="rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-300" onClick={() => exportReview('md')}>Export Markdown</button>
+        </div>
       }
     >
       <Grid cols={3}>

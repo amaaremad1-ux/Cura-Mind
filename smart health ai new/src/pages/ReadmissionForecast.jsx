@@ -10,6 +10,7 @@ import {
 import { ARTIFACTS, getRegistryEntry } from '../lib/registry.js';
 import { validateModelInput } from '../lib/modelGovernance.js';
 import { useArtifactAuthorization } from '../hooks/useArtifactAuthorization.js';
+import { createClinicalModuleReview, exportClinicalModuleReview } from '../lib/clinicalModuleReview.js';
 
 export default function ReadmissionForecast() {
   const { profiles = [], activeProfileId } = useAppData();
@@ -146,6 +147,29 @@ export default function ReadmissionForecast() {
       setComorbidities([...comorbidities, key]);
     }
   };
+  const exportReadmissionReview = (format) => {
+    const envelope = createClinicalModuleReview({
+      systemId: 'lace-readmission-forecast',
+      reportType: 'readmission-research-review',
+      subjectReference: activeProfile?.id || null,
+      sourceReferences: ['registered-artifact:LACE_READMISSION'],
+      findings: [{
+        type: 'demonstration-risk',
+        score: result.score,
+        probabilityMidpoint: result.pctProbability,
+        band: result.bandLabel,
+      }],
+      warnings: ['The displayed probability is a band midpoint, not a calibrated patient-level risk.'],
+      limitations: [
+        'No external validation or calibrated patient-level prediction is claimed.',
+        'A score must not be used to discharge, triage, deny care or allocate resources.',
+      ],
+      uncertainty: { calibrated: false, validationStatus: 'not-clinically-validated' },
+      metrics: { score: result.score, probabilityMidpoint: result.pctProbability },
+      provenance: { artifactId: ARTIFACTS.LACE_READMISSION, authorizationStatus: authorization.status },
+    });
+    if (envelope.valid) exportClinicalModuleReview(envelope.report, format);
+  };
   return (
     <div className="readmission-forecast-page">
       <div className="page-header" style={{ marginBottom: 20 }}>
@@ -156,7 +180,11 @@ export default function ReadmissionForecast() {
             demonstration. It has not been validated and must not drive care.
           </p>
         </div>
-        <ProtoTag compact />
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+          <button type="button" className="btn btn-secondary" onClick={() => exportReadmissionReview('json')}>Export JSON</button>
+          <button type="button" className="btn btn-secondary" onClick={() => exportReadmissionReview('md')}>Export Markdown</button>
+          <ProtoTag compact />
+        </div>
       </div>
 
       {authorization.decision?.disclosureRequired && (

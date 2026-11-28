@@ -28,3 +28,9 @@ OOXML ZIP processing is in-memory and enforces:
 ## Provenance
 
 Stored analyses contain parser version, format, source filename, SHA-256 when available, extraction status, warnings, limitations and citations. Uploaded binaries are not persisted by the browser file workspace.
+
+## Batch 2 Performance Boundary
+
+- ZIP entry and decompression limits remain enforced.
+- Text/table persistence is bounded by existing compacting limits.
+- Server file/OMNI endpoints require bounded payload and list validation.

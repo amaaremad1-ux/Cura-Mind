@@ -46,3 +46,20 @@ def test_created_profile_survives_across_requests(client, auth_headers):
     matches = [p for p in fetched.json() if p["id"] == profile_id]
     assert matches, "profile was not persisted by the SQLite test database"
     assert matches[0]["first_name"] == "Persisted"
+
+
+def test_profile_list_pagination_is_bounded(client, auth_headers):
+    response = client.get(
+        "/api/v1/patient-profiles",
+        params={"limit": 1, "offset": 0},
+        headers=auth_headers,
+    )
+    assert response.status_code == 200
+    assert len(response.json()) <= 1
+
+    invalid = client.get(
+        "/api/v1/patient-profiles",
+        params={"limit": 501},
+        headers=auth_headers,
+    )
+    assert invalid.status_code == 422

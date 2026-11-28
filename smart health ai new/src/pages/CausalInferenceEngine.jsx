@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { PageShell, SectionCard, StatCard, Grid, DataTable, StatusBadge } from '../components/ux/UxKit.jsx';
 import { useRole } from '../context/RoleContext.jsx';
+import { createClinicalModuleReview, exportClinicalModuleReview } from '../lib/clinicalModuleReview.js';
 
 /**
  * Causal Inference Engine — DAG visualizer separating cause from correlation.
@@ -101,6 +102,26 @@ export default function CausalInferenceEngine() {
   }, [analysis, exposure, outcome]);
 
   const level = analysis.causal >= 0.3 ? 'crit' : analysis.causal >= 0.15 ? 'warn' : 'ok';
+  const exportReview = (format) => {
+    const envelope = createClinicalModuleReview({
+      systemId: 'causal-inference-engine',
+      reportType: 'synthetic-causal-dag-review',
+      findings: [{
+        type: 'directed-effect',
+        exposure,
+        outcome,
+        value: analysis.causal,
+        observedAssociation: analysis.observed,
+        confounders: analysis.conf,
+      }],
+      sourceReferences: ['synthetic-causal-dag:7-node-SEM'],
+      warnings: ['The graph is a teaching model, not a fitted treatment-effect estimate.'],
+      limitations: ['Association and path arithmetic do not prove causation.', 'Sensitivity analysis and real data validation are not performed.'],
+      uncertainty: { adjusted, confoundingShare: analysis.biasShare },
+      metrics: { directedEffect: analysis.causal, observedAssociation: analysis.observed },
+    });
+    if (envelope.valid) exportClinicalModuleReview(envelope.report, format);
+  };
 
   return (
     <PageShell
@@ -110,10 +131,14 @@ export default function CausalInferenceEngine() {
       patientLead="Some things merely happen together without one causing the other. This page draws the cause-and-effect map and shows which risks are real causes, not just neighbors."
       guidance="When you see two health problems listed together, ask your doctor which one is the cause — treating the cause is what helps."
       actions={
-        <label className="flex items-center gap-2 text-xs text-slate-300">
-          <input type="checkbox" checked={adjusted} onChange={(e) => setAdjusted(e.target.checked)} className="accent-emerald-400" />
-          Adjust for confounders (close back-door)
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-xs text-slate-300">
+            <input type="checkbox" checked={adjusted} onChange={(e) => setAdjusted(e.target.checked)} className="accent-emerald-400" />
+            Adjust for confounders (close back-door)
+          </label>
+          <button type="button" className="rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-300" onClick={() => exportReview('json')}>Export JSON</button>
+          <button type="button" className="rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-300" onClick={() => exportReview('md')}>Export Markdown</button>
+        </div>
       }
     >
       <Grid cols={3}>

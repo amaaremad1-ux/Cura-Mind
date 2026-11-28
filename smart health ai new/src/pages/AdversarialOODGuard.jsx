@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { PageShell, SectionCard, StatCard, Grid, DataTable, StatusBadge, Bar } from '../components/ux/UxKit.jsx';
 import { useRole } from '../context/RoleContext.jsx';
+import { createClinicalModuleReview, exportClinicalModuleReview } from '../lib/clinicalModuleReview.js';
 
 /**
  * Adversarial / OOD Guard — data-integrity firewall for incoming lab feeds.
@@ -88,6 +89,25 @@ export default function AdversarialOODGuard() {
       else next.add(id);
       return next;
     });
+  const exportReview = (format) => {
+    const envelope = createClinicalModuleReview({
+      systemId: 'adversarial-ood-guard',
+      reportType: 'input-integrity-audit-review',
+      sourceReferences: audited.map((item) => `demo-feed:${item.rec.id}`),
+      findings: audited.map((item) => ({
+        type: item.cls,
+        recordId: item.rec.id,
+        distance: item.D,
+        evidence: item.why,
+        quarantined: quarantine.has(item.rec.id) || item.cls === 'corrupted',
+      })),
+      warnings: ['This demo feed uses fixed reference parameters and does not represent a trained production OOD detector.'],
+      limitations: ['No real drift calibration or external validation was performed.', 'Quarantine requires human review and source re-verification.'],
+      uncertainty: { strictThreshold: strict, calibrated: false },
+      metrics: counts,
+    });
+    if (envelope.valid) exportClinicalModuleReview(envelope.report, format);
+  };
 
   return (
     <PageShell
@@ -97,11 +117,15 @@ export default function AdversarialOODGuard() {
       patientLead="A safety gate checks every lab result for impossible numbers, copy-paste repeats, or unusual patterns before any AI is allowed to read them — like a spell-checker for medical data."
       guidance="This runs automatically behind the scenes. Quarantined results are re-tested in the lab rather than guessed."
       actions={
-        <label className="flex items-center gap-2 text-xs text-slate-300">
-          Strict threshold D &gt;
-          <input type="range" min={1.5} max={4} step={0.25} value={strict} onChange={(e) => setStrict(Number(e.target.value))} className="w-28 accent-amber-400" />
-          <span className="text-amber-300">{strict.toFixed(2)}</span>
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="flex items-center gap-2 text-xs text-slate-300">
+            Strict threshold D &gt;
+            <input type="range" min={1.5} max={4} step={0.25} value={strict} onChange={(e) => setStrict(Number(e.target.value))} className="w-28 accent-amber-400" />
+            <span className="text-amber-300">{strict.toFixed(2)}</span>
+          </label>
+          <button type="button" className="rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-300" onClick={() => exportReview('json')}>Export JSON</button>
+          <button type="button" className="rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-300" onClick={() => exportReview('md')}>Export Markdown</button>
+        </div>
       }
     >
       <Grid cols={4}>
@@ -111,7 +135,7 @@ export default function AdversarialOODGuard() {
         <StatCard label="Corrupted (impossible)" value={counts.corrupted} tone="crit" ci="outside survivable physiologic bounds" patientNote="Numbers that cannot be real — blocked automatically." />
       </Grid>
 
-      <SectionCard title="Incoming feed audit" subtitle="Toggle quarantine per record. Corrupted records are auto-blocked and cannot be released.">
+      <SectionCard title="Incoming feed audit" subtitle="Fixed demonstration feed. Toggle quarantine per record; corrupted records are auto-blocked and require source re-verification.">
         <DataTable
           columns={[
             {

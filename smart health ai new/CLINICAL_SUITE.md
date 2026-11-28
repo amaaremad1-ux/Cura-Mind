@@ -30,3 +30,20 @@ No module is cleared for diagnosis or treatment. Live medical decisions require 
 - **Human review:** draft content is never described as signed or clinically approved.
 - **Reproducible export:** existing Markdown/JSON/print exporters serialize the report envelope and retain limitations and provenance.
 - **Monitoring boundary:** synthetic vitals are explicitly labeled as demo data and are not substituted for real monitoring.
+
+## Remaining Clinical Module Human-Review Export
+
+- Ambient SOAP exports scripted transcript/SOAP output only as `needs_human_review`.
+- XAI exports synthetic attribution output; feature attribution is not evidence of causation.
+- Causal exports preserve uncertainty and do not claim fitted treatment effects.
+- Digital twin exports are synthetic PK/PD scenarios and not prescribing guidance.
+- Zero-knowledge genomics exports are simulated protocol requests, not verified cryptographic proofs.
+- Multi-agent swarm exports are scripted debate traces, not autonomous clinical decisions.
+
+## Batch 1 Clinical Deepening
+
+- FAB risk reports missing inputs, component provenance and a demo-only disclaimer.
+- Readmission export is available only through an authorized/research-gated interface and remains uncalibrated.
+- Smart Pharmacy reconciliation requires allergy text/status and explicit clinician/pharmacist verification.
+- OOD/audit output identifies fixed demo data, strict-threshold uncertainty and human re-verification requirements.
+- Patient timeline and file intelligence expose conflicts, missing data and source limitations through existing local workflows.

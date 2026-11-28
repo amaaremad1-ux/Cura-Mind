@@ -46,6 +46,13 @@ def _enforce_anonymous_rate_limit(request: Request, user: User | None) -> None:
     host = request.client.host if request.client else "unknown"
     now = time.monotonic()
     recent = [t for t in _omni_attempts.get(host, []) if now - t < _OMNI_RATE_WINDOW]
+    expired_hosts = [
+        source_host
+        for source_host, timestamps in _omni_attempts.items()
+        if not timestamps or all(now - stamp >= _OMNI_RATE_WINDOW for stamp in timestamps)
+    ]
+    for source_host in expired_hosts:
+        _omni_attempts.pop(source_host, None)
     if len(recent) >= limit:
         _omni_attempts[host] = recent
         raise HTTPException(

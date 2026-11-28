@@ -23,3 +23,10 @@ OMNI remains a deterministic, auditable orchestrator for registered workspace to
 ## Provider Rules
 
 Provider credentials remain server-side. Browser providers require explicit consent and session-only keys. The backend retries only bounded transient failures and reports provider availability rather than fabricating results.
+
+## Batch 2 Mode Verification
+
+- Local OMNI executes registered browser tools and literature behavior only in local mode.
+- Server orchestration never mounts when `dataMode` is local.
+- Server API base URLs must be HTTPS outside localhost.
+- Server execution schema, role and ownership checks are enforced by backend routes.

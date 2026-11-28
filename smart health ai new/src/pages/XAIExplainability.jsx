@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { PageShell, SectionCard, StatCard, Grid, Bar, DataTable, StatusBadge } from '../components/ux/UxKit.jsx';
 import { TONES } from '../components/ux/tones.js';
 import { useRole } from '../context/RoleContext.jsx';
+import { createClinicalModuleReview, exportClinicalModuleReview } from '../lib/clinicalModuleReview.js';
 
 /**
  * XAI Explainability — SHAP & LIME feature attribution for model transparency.
@@ -89,6 +90,26 @@ export default function XAIExplainability() {
   }, [current, method]);
 
   const level = levelFor(model.fx);
+  const exportReview = (format) => {
+    const envelope = createClinicalModuleReview({
+      systemId: 'xai-explainability',
+      reportType: 'synthetic-xai-attribution-review',
+      subjectReference: current.id,
+      sourceReferences: [`synthetic-case:${current.id}`],
+      findings: model.sorted.map((feature) => ({
+        type: 'attribution',
+        label: feature.name,
+        value: method === 'shap' ? feature.shap : feature.lime,
+        plainLanguage: feature.plain,
+      })),
+      metrics: { syntheticOutput: model.fx, agreement: model.agreement },
+      uncertainty: { syntheticBootstrapConfidence: 'not-calibrated' },
+      warnings: ['Synthetic data only; not a validated clinical explanation.'],
+      limitations: ['Feature importance does not establish causation.', 'No real patient, calibration or external validation was used.'],
+      provenance: { caseId: current.id, method, outcome: current.outcome },
+    });
+    if (envelope.valid) exportClinicalModuleReview(envelope.report, format);
+  };
 
   const rows = model.sorted.map((f) => ({
     key: f.name,
@@ -108,6 +129,8 @@ export default function XAIExplainability() {
       guidance="Ask your care team which of the listed reasons actually apply to you, and what one change would move your result the most."
       actions={
         <div className="flex flex-wrap items-center gap-2">
+          <button type="button" className="rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-300" onClick={() => exportReview('json')}>Export JSON</button>
+          <button type="button" className="rounded-full border border-slate-600 px-3 py-1 text-xs text-slate-300" onClick={() => exportReview('md')}>Export Markdown</button>
           <select
             value={caseId}
             onChange={(e) => setCaseId(e.target.value)}

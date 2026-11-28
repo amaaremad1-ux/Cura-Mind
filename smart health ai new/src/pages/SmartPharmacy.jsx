@@ -10,6 +10,7 @@ import {
   checkDrugInteractions,
   parsePrescriptionText,
 } from '../data/pharmacyCatalog.js';
+import { createClinicalModuleReview, exportClinicalModuleReview } from '../lib/clinicalModuleReview.js';
 
 export default function SmartPharmacy() {
   const [selectedCondition, setSelectedCondition] = useState('all');
@@ -19,6 +20,8 @@ export default function SmartPharmacy() {
   const [prescriptionText, setPrescriptionText] = useState('');
   const [ocrStatus, setOcrStatus] = useState(null);
   const [candidateForCheck, setCandidateForCheck] = useState('ibuprofen');
+  const [allergyText, setAllergyText] = useState('');
+  const [reconciliationStatus, setReconciliationStatus] = useState('not-reviewed');
 
   const filteredDrugs = useMemo(() => {
     let list = DRUGS;
@@ -85,6 +88,28 @@ export default function SmartPharmacy() {
     }
   };
 
+  const exportPharmacyReview = (format) => {
+    const envelope = createClinicalModuleReview({
+      systemId: 'smart-pharmacy',
+      reportType: 'medication-reconciliation-review',
+      findings: [
+        { type: 'active-regimen', medications: activeRegimen },
+        { type: 'catalog-interactions', interactions: interactionWarnings },
+        { type: 'regimen-collisions', interactions: regimenCollisions },
+      ],
+      sourceReferences: ['local-drug-catalog:pharmacyCatalog.js'],
+      warnings: ['Medication names and interaction rules are catalog screening aids, not prescribing decisions.'],
+      limitations: [
+        'Allergy reconciliation value: ' + (allergyText.trim() || 'not supplied'),
+        'No dose/renal/pregnancy/clinical context validation is claimed.',
+        'A licensed clinician or pharmacist must verify the reconciliation.',
+      ],
+      uncertainty: { reconciliationStatus, allergiesSupplied: Boolean(allergyText.trim()) },
+      metrics: { activeMedicationCount: activeRegimen.length, interactionWarningCount: interactionWarnings.length + regimenCollisions.length },
+    });
+    if (envelope.valid) exportClinicalModuleReview(envelope.report, format);
+  };
+
   return (
     <div className="pharmacy-page">
       <div className="page-header" style={{ marginBottom: 20 }}>
@@ -131,6 +156,41 @@ export default function SmartPharmacy() {
           note="Pairwise checks"
         />
       </div>
+
+      <Panel
+        title="Medication reconciliation review"
+        subtitle="Required human verification boundary; catalog output is not a prescription"
+        aside={
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            <button type="button" className="btn btn-secondary" onClick={() => exportPharmacyReview('json')}>Export JSON</button>
+            <button type="button" className="btn btn-secondary" onClick={() => exportPharmacyReview('md')}>Export Markdown</button>
+          </div>
+        }
+      >
+        <label className="form-field" style={{ display: 'block', marginBottom: 10 }}>
+          <span style={{ fontSize: 12, fontWeight: 600 }}>Known allergies / adverse reactions</span>
+          <textarea
+            rows={2}
+            value={allergyText}
+            onChange={(e) => setAllergyText(e.target.value)}
+            placeholder="Enter verified allergy information, or state 'not supplied'"
+            style={{ width: '100%', marginTop: 4, background: 'var(--surface-2)', color: 'var(--ink-100)', border: '1px solid var(--line)', borderRadius: 6, padding: 8 }}
+          />
+        </label>
+        <label className="form-field" style={{ display: 'block', marginBottom: 8 }}>
+          <span style={{ fontSize: 12, fontWeight: 600 }}>Reconciliation status</span>
+          <select
+            value={reconciliationStatus}
+            onChange={(e) => setReconciliationStatus(e.target.value)}
+            style={{ marginLeft: 8, background: 'var(--surface-2)', color: 'var(--ink-100)', border: '1px solid var(--line)', borderRadius: 6, padding: '4px 8px' }}
+          >
+            <option value="not-reviewed">Not reviewed</option>
+            <option value="needs-human-review">Needs human review</option>
+            <option value="clinician-reviewed">Clinician/pharmacist reviewed</option>
+          </select>
+        </label>
+        <p className="fact-note">No active medication, allergy or interaction warning is sufficient to initiate therapy. A licensed clinician or pharmacist must verify dose, renal function, pregnancy status, adherence and contraindications.</p>
+      </Panel>
 
       <div className="dashboard-row" style={{ display: 'grid', gridTemplateColumns: '1.2fr 0.8fr', gap: 20, marginBottom: 24 }}>
         <Panel
@@ -260,8 +320,7 @@ export default function SmartPharmacy() {
         <CameraCapture
           onCapture={(dataUrl) => {
             setCameraActive(false);
-            setPrescriptionText('Metformin 500mg daily, Lisinopril 10mg, Atorvastatin 20mg');
-            setOcrStatus('Prescription image acquired via camera. Text tokens extracted and populated.');
+            setOcrStatus('Prescription image acquired. OCR is not configured; no text or medications were extracted automatically.');
           }}
           onClose={() => setCameraActive(false)}
         />

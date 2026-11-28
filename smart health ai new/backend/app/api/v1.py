@@ -1,6 +1,6 @@
 # Smart Health AI API v1 Router
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 from typing import List, Optional
@@ -45,6 +45,13 @@ def _guest_rate_limited(client_host: str) -> bool:
         return False
     now = time.monotonic()
     recent = [stamp for stamp in _guest_attempts.get(client_host, []) if now - stamp < _GUEST_WINDOW_SECONDS]
+    expired_hosts = [
+        host
+        for host, timestamps in _guest_attempts.items()
+        if not timestamps or all(now - stamp >= _GUEST_WINDOW_SECONDS for stamp in timestamps)
+    ]
+    for host in expired_hosts:
+        _guest_attempts.pop(host, None)
     if len(recent) >= limit:
         _guest_attempts[client_host] = recent
         return True
@@ -253,10 +260,12 @@ async def get_current_user(
 
 @router.get("/patient-profiles", response_model=List[PatientProfile], summary="List patient profiles")
 async def list_patient_profiles(
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0, le=100000),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
-    return _profile_scope(db, current_user).all()
+    return _profile_scope(db, current_user).order_by(PatientProfile.created_at.desc()).offset(offset).limit(limit).all()
 
 
 @router.post("/patient-profiles", response_model=PatientProfile, summary="Create patient profile")
@@ -279,22 +288,26 @@ async def create_patient_profile(
 
 @router.get("/medical-records", response_model=List[MedicalRecord], summary="List medical records")
 async def list_medical_records(
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0, le=100000),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
     return _profile_record_query(db, current_user, MedicalRecord).filter(
         MedicalRecord.is_deleted.is_(False)
-    ).all()
+    ).order_by(MedicalRecord.created_at.desc()).offset(offset).limit(limit).all()
 
 
 @router.get("/laboratory-tests", response_model=List[LaboratoryTest], summary="List laboratory tests")
 async def list_laboratory_tests(
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0, le=100000),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
     return _profile_record_query(db, current_user, LaboratoryTest).filter(
         LaboratoryTest.is_deleted.is_(False)
-    ).all()
+    ).order_by(LaboratoryTest.created_at.desc()).offset(offset).limit(limit).all()
 
 
 @router.post("/laboratory-tests", response_model=LaboratoryTest, summary="Create laboratory test")
@@ -313,12 +326,14 @@ async def create_laboratory_test(
 
 @router.get("/biomarkers", response_model=List[Biomarker], summary="List biomarkers")
 async def list_biomarkers(
+    limit: int = Query(default=100, ge=1, le=500),
+    offset: int = Query(default=0, ge=0, le=100000),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_active_user),
 ):
     return _profile_record_query(db, current_user, Biomarker).filter(
         Biomarker.is_deleted.is_(False)
-    ).all()
+    ).order_by(Biomarker.created_at.desc()).offset(offset).limit(limit).all()
 
 
 @router.post("/biomarkers", response_model=Biomarker, summary="Create biomarker")

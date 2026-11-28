@@ -7,6 +7,7 @@ import {
   createLocalStore,
   createServerStore,
   resolveDataMode,
+  resolveApiBaseUrl,
 } from './dataStore.js';
 
 function memoryStorage(initial = {}) {
@@ -27,6 +28,12 @@ describe('data mode resolution', () => {
 
   it('accepts server explicitly', () => {
     expect(resolveDataMode({ VITE_DATA_MODE: 'SERVER' })).toBe(DATA_MODES.SERVER);
+  });
+
+  it('accepts HTTPS and local HTTP API bases but rejects unsafe remotes', () => {
+    expect(resolveApiBaseUrl({ VITE_API_BASE_URL: 'https://api.example.test/' })).toBe('https://api.example.test');
+    expect(resolveApiBaseUrl({ VITE_API_BASE_URL: 'http://127.0.0.1:8000/' })).toBe('http://127.0.0.1:8000');
+    expect(() => resolveApiBaseUrl({ VITE_API_BASE_URL: 'http://api.example.test' })).toThrow(/HTTPS/i);
   });
 
   it('creates a local store by default', () => {

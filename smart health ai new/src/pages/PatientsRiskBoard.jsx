@@ -7,6 +7,7 @@ import { useAppData } from '../context/AppDataContext.jsx';
 import { buildProfileHealthSnapshot } from '../lib/healthAggregation.js';
 import { fabRiskIndex } from '../lib/fabRiskIndex.js';
 import { liveReadingFor } from '../lib/liveVitals.js';
+import { createClinicalModuleReview, exportClinicalModuleReview } from '../lib/clinicalModuleReview.js';
 
 export default function PatientsRiskBoard() {
   const {
@@ -73,6 +74,37 @@ export default function PatientsRiskBoard() {
     return patientCohort.find((c) => c.profile.id === activeProfileId) || patientCohort[0] || null;
   }, [patientCohort, activeProfileId]);
 
+  const exportActiveFabReview = (format) => {
+    if (!activePatientData) return;
+    const envelope = createClinicalModuleReview({
+      systemId: 'fab-risk-index',
+      reportType: 'demo-fab-risk-review',
+      subjectReference: activePatientData.profile.id,
+      sourceReferences: [
+        `profile:${activePatientData.profile.id}`,
+        ...activePatientData.fab.evidence.map((entry) => entry.source).filter(Boolean),
+      ],
+      findings: activePatientData.fab.drivers.map((entry) => ({
+        type: 'fab-driver',
+        component: entry.component,
+        factor: entry.factor,
+        detail: entry.detail,
+        points: entry.points,
+        source: entry.source,
+      })),
+      warnings: ['Synthetic/demo telemetry may have populated missing values.', 'The FAB score is not a validated clinical risk score.'],
+      limitations: [
+        ...activePatientData.fab.missing,
+        'Missing inputs do not score; lower scores do not establish low risk.',
+        'Family, age and lifestyle inputs may be self-declared or synthetic.',
+      ],
+      uncertainty: { missingInputs: activePatientData.fab.missing, calibrated: false },
+      metrics: { fabScore: activePatientData.fab.score, band: activePatientData.fab.band },
+      provenance: { version: activePatientData.fab.version, liveTelemetry: 'synthetic device stream' },
+    });
+    if (envelope.valid) exportClinicalModuleReview(envelope.report, format);
+  };
+
   const handleCreatePatient = (e) => {
     e.preventDefault();
     if (!newPatientName.trim()) return;
@@ -113,7 +145,7 @@ export default function PatientsRiskBoard() {
           unit="alerts"
           tone={patientCohort.some((p) => p.fab.band === 'high') ? 'bad' : 'good'}
           icon={<Icon name="shield" size={20} />}
-          note="Score ≥ 60"
+          note="Demonstration band; score ≥ 50"
         />
         <StatCard
           label="Telemetry Active"
@@ -308,7 +340,13 @@ export default function PatientsRiskBoard() {
           <Panel
             title={`Active Telemetry: ${activePatientData.profile.name}`}
             subtitle={`FAB Score: ${activePatientData.fab.score}/100 (${activePatientData.fab.bandLabel})`}
-            aside={<Badge tone={activePatientData.fab.bandTone}>{activePatientData.fab.bandLabel}</Badge>}
+            aside={
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                <Badge tone={activePatientData.fab.bandTone}>{activePatientData.fab.bandLabel}</Badge>
+                <button type="button" className="btn btn-secondary" onClick={() => exportActiveFabReview('json')}>Export JSON</button>
+                <button type="button" className="btn btn-secondary" onClick={() => exportActiveFabReview('md')}>Export Markdown</button>
+              </div>
+            }
           >
             {/* Live ECG Canvas Strip */}
             <div style={{ marginBottom: 16 }}>
@@ -387,6 +425,14 @@ export default function PatientsRiskBoard() {
                 )}
               </div>
             </div>
+            {activePatientData.fab.missing.length > 0 && (
+              <div role="note" style={{ marginTop: 12, padding: '8px 10px', border: '1px solid rgba(245,158,11,.35)', borderRadius: 6, fontSize: 12 }}>
+                <strong>Missing or non-scored inputs</strong>
+                <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
+                  {activePatientData.fab.missing.map((item) => <li key={item}>{item}</li>)}
+                </ul>
+              </div>
+            )}
           </Panel>
         )}
 

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { PageShell, SectionCard, StatCard, Grid, StatusBadge, Bar } from '../components/ux/UxKit.jsx';
 import { useRole } from '../context/RoleContext.jsx';
+import { createClinicalModuleReview, exportClinicalModuleReview } from '../lib/clinicalModuleReview.js';
 
 /**
  * Ambient Voice SOAP — consultation-stream → automated SOAP note simulator.
@@ -76,6 +77,22 @@ export default function AmbientVoiceSOAP() {
 
   const complete = cursor >= SEGMENTS.length;
   const level = complete ? (soap.confidence >= 0.8 ? 'ok' : 'warn') : 'warn';
+  const exportReview = (format) => {
+    const envelope = createClinicalModuleReview({
+      systemId: 'ambient-voice-soap',
+      reportType: 'scripted-ambient-soap-draft',
+      findings: Object.entries(soap.out).map(([section, lines]) => ({
+        type: `SOAP-${section}`,
+        value: lines,
+      })),
+      sourceReferences: ['scripted-consultation:AmbientVoiceSOAP'],
+      warnings: ['No real audio, microphone, transcription service or speaker separation was used.'],
+      limitations: ['Scripted demo dialogue only.', 'The note requires clinician verification and is not signed.'],
+      uncertainty: { explicitCueShare: soap.confidence, calibrated: false },
+      metrics: { utterancesTranscribed: heard.length, cuesFired: soap.totalHits },
+    });
+    if (envelope.valid) exportClinicalModuleReview(envelope.report, format);
+  };
 
   return (
     <PageShell
@@ -86,6 +103,8 @@ export default function AmbientVoiceSOAP() {
       guidance="After any visit, ask for a copy of your visit summary in plain language — you are entitled to it."
       actions={
         <div className="flex items-center gap-2">
+          <button type="button" onClick={() => exportReview('json')} className="rounded-full border border-slate-600 px-3 py-1.5 text-xs text-slate-300">Export JSON</button>
+          <button type="button" onClick={() => exportReview('md')} className="rounded-full border border-slate-600 px-3 py-1.5 text-xs text-slate-300">Export Markdown</button>
           <button
             type="button"
             onClick={() => setPlaying((p) => !p)}
