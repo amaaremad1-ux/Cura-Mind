@@ -401,6 +401,7 @@ export default function FileIntelligenceWorkspace() {
   const [notice, setNotice] = useState('');
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [compareOpen, setCompareOpen] = useState(false);
+  const ingestInFlightRef = useRef(false);
 
   const ownerKey = ownerKeyFor(auth?.user?.user_id);
   const allFiles = appData.researchWorkspace?.files ?? [];
@@ -433,17 +434,21 @@ export default function FileIntelligenceWorkspace() {
   };
 
   const ingest = useCallback(async (fileList) => {
+    if (ingestInFlightRef.current) return;
     const incoming = Array.from(fileList ?? []);
     if (!incoming.length) return;
+    ingestInFlightRef.current = true;
     setNotice('');
     const nextErrors = [];
 
     if (files.length >= MAX_STORED_FILES) {
       setErrors([`The workspace holds the maximum of ${MAX_STORED_FILES} analysed files. Delete one before uploading more.`]);
+      ingestInFlightRef.current = false;
       return;
     }
 
     const accepted = [];
+    const acceptedKeys = new Set();
     for (const file of incoming) {
       if (!file || typeof file.name !== 'string') {
         nextErrors.push('A dropped item was not a readable file.');
@@ -453,6 +458,16 @@ export default function FileIntelligenceWorkspace() {
         nextErrors.push(`${file.name}: ${formatBytes(file.size)} exceeds the ${formatBytes(MAX_FILE_BYTES)} upload limit.`);
         continue;
       }
+      if (files.some((record) => record.name === file.name && record.size === file.size)) {
+        nextErrors.push(`${file.name}: this file was already analysed and was not submitted again.`);
+        continue;
+      }
+      const duplicateKey = `${file.name}\u0000${file.size}\u0000${file.type || ''}`;
+      if (acceptedKeys.has(duplicateKey)) {
+        nextErrors.push(`${file.name}: duplicate file in this submission was not submitted again.`);
+        continue;
+      }
+      acceptedKeys.add(duplicateKey);
       if (files.length + accepted.length >= MAX_STORED_FILES) {
         nextErrors.push(`${file.name}: not analysed because the ${MAX_STORED_FILES}-file workspace limit was reached.`);
         continue;
@@ -516,6 +531,7 @@ export default function FileIntelligenceWorkspace() {
 
     setProgress(null);
     setErrors(nextErrors);
+    ingestInFlightRef.current = false;
     if (added.length) {
       setNotice(`${added.length} file(s) analysed and registered as an evidence source.`);
       setSelectedIds((previous) => [...new Set([...previous, ...added])]);

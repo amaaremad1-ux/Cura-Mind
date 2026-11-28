@@ -23,6 +23,67 @@ import {
 
 const providers = new Map();
 let activeId = 'local-grounded';
+const AI_REQUEST_TIMEOUT_MS = 30_000;
+const AI_MAX_RETRIES = 2;
+
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+function validateBlocks(result) {
+  if (!result || !Array.isArray(result.blocks) || result.blocks.length === 0) {
+    throw new Error('The AI provider returned an empty or unsupported response.');
+  }
+  const validBlocks = result.blocks.every(
+    (block) => block && typeof block === 'object'
+      && typeof block.kind === 'string'
+      && (block.kind !== 'text' || typeof block.text === 'string'),
+  );
+  if (!validBlocks) {
+    throw new Error('The AI provider returned malformed result blocks.');
+  }
+  return result;
+}
+
+async function executeWithRetry(operation, { maxRetries = AI_MAX_RETRIES } = {}) {
+  let lastError;
+  for (let attempt = 0; attempt <= maxRetries; attempt += 1) {
+    try {
+      return validateBlocks(await operation(attempt));
+    } catch (error) {
+      lastError = error;
+      const status = Number(error?.status);
+      const retryable =
+        error?.name === 'AbortError'
+        || error?.code === 'network'
+        || status === 429
+        || (status >= 500 && status <= 599);
+      if (!retryable || attempt >= maxRetries) throw error;
+      await delay(250 * (2 ** attempt));
+    }
+  }
+  throw lastError;
+}
+
+async function timedFetch(url, options, timeoutMs = AI_REQUEST_TIMEOUT_MS) {
+  const controller = typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    return await fetch(url, {
+      ...options,
+      ...(controller ? { signal: controller.signal } : {}),
+    });
+  } catch (error) {
+    if (controller && error?.name === 'AbortError') {
+      const timeoutError = new Error('The AI request timed out. Please retry.');
+      timeoutError.name = 'AbortError';
+      throw timeoutError;
+    }
+    throw error;
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
 
 // =============== LOCAL GROUNDED ===============
 providers.set('local-grounded', {
@@ -106,34 +167,39 @@ IMPORTANT RULES:
       });
     }
 
-    const res = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model: 'gpt-4o',
-        messages,
-        max_tokens: 1600,
-        temperature: 0.4,
-      }),
+    return executeWithRetry(async () => {
+      const res = await timedFetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o',
+          messages,
+          max_tokens: 1600,
+          temperature: 0.4,
+        }),
+      });
+
+      if (!res.ok) {
+        const error = new Error(`OpenAI request failed (HTTP ${res.status}).`);
+        error.status = res.status;
+        throw error;
+      }
+
+      let data;
+      try {
+        data = await res.json();
+      } catch {
+        throw new Error('OpenAI returned a non-JSON response.');
+      }
+      const text = data.choices?.[0]?.message?.content;
+      if (typeof text !== 'string' || !text.trim()) {
+        throw new Error('OpenAI returned an empty or unsupported response.');
+      }
+      return { blocks: [{ kind: 'text', text }] };
     });
-
-    if (!res.ok) throw new Error(`OpenAI request failed (HTTP ${res.status}).`);
-
-    const data = await res.json();
-    const text = data.choices?.[0]?.message?.content;
-    if (typeof text !== 'string' || !text.trim()) {
-      throw new Error('OpenAI returned an empty or unsupported response.');
-    }
-
-    // Return in the same format the UI expects
-    return {
-      blocks: [
-        { kind: 'text', text },
-      ],
-    };
   },
 });
 
@@ -166,20 +232,31 @@ export function createRemoteProvider({ endpoint, apiKey, model } = {}) {
       if (parsedEndpoint.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(parsedEndpoint.hostname)) {
         throw new Error('Remote AI endpoints must use HTTPS.');
       }
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
-        },
-        body: JSON.stringify({ model, question }),
+      return executeWithRetry(async () => {
+        const res = await timedFetch(endpoint, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(apiKey ? { Authorization: `Bearer ${apiKey}` } : {}),
+          },
+          body: JSON.stringify({ model, question }),
+        });
+        if (!res.ok) {
+          const error = new Error(`Remote AI request failed (HTTP ${res.status}).`);
+          error.status = res.status;
+          throw error;
+        }
+        let data;
+        try {
+          data = await res.json();
+        } catch {
+          throw new Error('Remote AI returned a non-JSON response.');
+        }
+        if (!Array.isArray(data?.blocks)) {
+          throw new Error('Remote AI response did not contain grounded blocks.');
+        }
+        return { blocks: data.blocks };
       });
-      if (!res.ok) throw new Error(`Remote AI request failed (HTTP ${res.status}).`);
-      const data = await res.json();
-      if (!Array.isArray(data?.blocks)) {
-        throw new Error('Remote AI response did not contain grounded blocks.');
-      }
-      return { blocks: data.blocks };
     },
   };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Icon from '../components/icons.jsx';
 import { Panel, Badge } from '../components/ui/index.js';
 import AnswerBlocks from '../components/AnswerBlocks.jsx';
@@ -83,6 +83,7 @@ export default function AIAssistant() {
   const [cameraOpen, setCameraOpen] = useState(false);
   const scrollRef = useRef(null);
   const fileRef = useRef(null);
+  const inFlightRef = useRef(false);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
@@ -101,7 +102,7 @@ export default function AIAssistant() {
 
   const send = async (question) => {
     const text = String(question ?? input).trim();
-    if ((!text && !pendingImage) || loading) return;
+    if ((!text && !pendingImage) || loading || inFlightRef.current) return;
     if (providerId === 'gpt-4o' && !apiKey.trim()) {
       setProviderError('Enter your user-owned OpenAI key for this session before selecting the external provider.');
       return;
@@ -124,6 +125,7 @@ export default function AIAssistant() {
       convId = conv.id;
     }
     appendMessage(convId, { role: 'user', text: text || '(image attached)', image });
+    inFlightRef.current = true;
     setLoading(true);
     try {
       const snapshot = providerId === 'local-grounded' ? buildSnapshot(appData) : null;
@@ -140,6 +142,7 @@ export default function AIAssistant() {
         text: err?.message || 'The assistant could not produce an answer.',
       });
     } finally {
+      inFlightRef.current = false;
       setLoading(false);
     }
   };
