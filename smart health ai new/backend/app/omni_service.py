@@ -765,7 +765,7 @@ def run_omni_turn(
         for r in (client_tool_results or [])
         if isinstance(r, dict)
     ]
-    client_tool_ids = [str(r.get("toolId")) for r in client_results if r.get("toolId")]
+    # Browser tool IDs are untrusted and must never influence server-side planning.
     has_files = bool(file_ids or (context_layers or {}).get("uploaded_files"))
     # No browser-supplied field establishes patient authorization. A future
     # server-side profile lookup may set this only after ownership checks.
@@ -793,7 +793,7 @@ def run_omni_turn(
                 effective_text=effective_text,
                 has_files=has_files,
                 has_patient_context=has_patient_ctx,
-                client_tools_already_run=client_tool_ids,
+                client_tools_already_run=[],
             )
             if plan_res:
                 total_usage["prompt_tokens"] += plan_res.usage.prompt_tokens
@@ -807,7 +807,7 @@ def run_omni_turn(
         needs_lit = bool(
             MEDICAL_HINT_RE.search(effective_text)
             or re.search(r"\b(pubmed|europe pmc|literature|research|papers?|studies|guideline)\b", effective_text, re.I)
-        ) and not client_results
+        )
         tools: list[str] = []
         explicit_uci_fallback = bool(
             re.search(r"\buci\b|diabetes\s*130|130\s*(?:us\s*)?hospitals", effective_text, re.I)
@@ -867,7 +867,7 @@ def run_omni_turn(
     lit_result: dict[str, Any] | None = None
     backend_tool_ids = {"literature.search", "uci.evidence", "models.compare", "system.capabilities", "conversation.history"}
     tools_to_run = list(plan.get("recommended_tools") or [])
-    if plan.get("needs_literature") and "literature.search" not in tools_to_run and "literature.search" not in client_tool_ids:
+    if plan.get("needs_literature") and "literature.search" not in tools_to_run:
         tools_to_run.append("literature.search")
 
     for tid in tools_to_run:
