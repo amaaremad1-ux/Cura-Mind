@@ -573,7 +573,7 @@ export default function FileIntelligenceWorkspace() {
     <>
       <Panel
         title="Universal File Intelligence Workspace"
-        subtitle="Upload a supported document or dataset, inspect what was actually extracted, then send one or more files to OMNI. Extraction is local and deterministic; no file content is sent to a generative model."
+        subtitle="Select a supported document or dataset, inspect what was actually extracted, then choose whether to send the analysis to OMNI. Extraction is local and deterministic; this step does not call a generative model."
         aside={<Badge tone={files.length ? 'info' : 'warn'}>{files.length} stored file(s)</Badge>}
       >
         <div className="notice-banner tone-border-info" role="note">
@@ -581,6 +581,12 @@ export default function FileIntelligenceWorkspace() {
           CSV/TSV statistics, TXT/Markdown, JSON and XML structure, and image container metadata. OCR is not installed,
           so images and scanned PDFs are metadata-only. DICOM JSON metadata is read through the existing allowlist.
           EDF/HEA/DAT signal waveforms are not decoded.
+        </div>
+        <div className="notice-banner tone-border-warn" role="note">
+          Privacy and storage: the original file is read in your browser; this page does not upload the original
+          file bytes. Extracted text, tables, and metadata are saved in your workspace. When authenticated Server
+          mode is enabled, that workspace snapshot is synchronized to the Cura Mind backend. Extracted content may
+          still contain identifiable health information, so only process documents you are authorized to use.
         </div>
 
         <div className="stat-grid" style={{ marginTop: 14 }}>
