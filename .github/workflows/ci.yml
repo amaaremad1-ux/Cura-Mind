@@ -1,16 +1,20 @@
 name: CURA MIND CI
 
 on:
+  # Main pushes validate the production branch; feature branches are validated
+  # by their pull request to avoid duplicate push + PR workflows.
   push:
-    branches: [main, "feat/**", "fix/**"]
+    branches: [main]
   pull_request:
 
 permissions:
   contents: read
 
+# Give each CI run its own group. A still-running browser/build job from
+# an earlier commit must not hold a newer PR validation in the pending state.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   backend:
@@ -88,6 +92,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     defaults:
       run:
         working-directory: smart health ai new

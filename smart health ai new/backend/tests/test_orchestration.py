@@ -6,8 +6,8 @@ from uuid import uuid4
 import pytest
 
 from app.db.session import SessionLocal
-from app.models import AuditLog, RegistryEntry, User, WorkflowTask
-from app.orchestration_service import OrchestrationError
+from app.models import AuditLog, OmniExecution, RegistryEntry, User, WorkflowTask
+from app.orchestration_service import OrchestrationError, run_execution
 from app.registry_service import seed_many
 
 
@@ -688,3 +688,35 @@ def test_integration_registry_and_tool_catalog_are_complete_and_explicit(client)
         "workflow_task_report",
     }
     assert "partially_completed" in tools.json()["execution_states"]
+
+
+def test_stale_concurrent_runner_cannot_claim_an_execution_twice(client, monkeypatch):
+    headers, user_id = _register(client)
+    queued = _queue(client, headers, "research_evidence_report", {"question": "test query"})
+
+    with SessionLocal() as db:
+        user = db.query(User).filter(User.id == user_id).one()
+        execution = (
+            db.query(OmniExecution)
+            .filter(OmniExecution.id == queued["execution_id"])
+            .one()
+        )
+
+        # Simulate another request winning the conditional UPDATE after this
+        # request loaded the still-queued ORM object.
+        class LostClaim:
+            rowcount = 0
+
+        monkeypatch.setattr(db, "execute", lambda _statement: LostClaim())
+        monkeypatch.setattr(db, "rollback", lambda: None)
+
+        def refresh_as_running(instance):
+            instance.status = "running"
+
+        monkeypatch.setattr(db, "refresh", refresh_as_running)
+
+        with pytest.raises(OrchestrationError) as error:
+            run_execution(db, user, execution)
+
+        assert error.value.code == "execution_already_running"
+        assert execution.status == "running"
