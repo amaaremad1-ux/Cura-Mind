@@ -42,6 +42,12 @@ class Settings(BaseSettings):
     COOKIE_SAMESITE: str = "lax"
     COOKIE_DOMAIN: str | None = None
     APP_STATE_MAX_BYTES: int = 5 * 1024 * 1024
+    # Private medical-document storage. The service key is server-only and must
+    # never be exposed to the browser or included in API responses.
+    SUPABASE_URL: str | None = None
+    SUPABASE_SERVICE_ROLE_KEY: SecretStr | None = None
+    SUPABASE_DOCUMENTS_BUCKET: str = "cura-medical-documents"
+    MEDICAL_DOCUMENT_MAX_BYTES: int = 10 * 1024 * 1024
     ENABLE_AUTH: bool = True
     # Anonymous access. A guest receives an isolated, rate-limited, expiring
     # session with the built-in `patient` role. It cannot read anyone else's

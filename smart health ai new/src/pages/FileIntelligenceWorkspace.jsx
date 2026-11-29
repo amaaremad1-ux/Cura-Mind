@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Panel, Badge, StatCard } from '../components/ui/index.js';
 import { useAppData } from '../context/AppDataContext.jsx';
@@ -12,6 +12,7 @@ import {
 } from '../lib/fileIntelligence.js';
 import { createEvidenceSource } from '../lib/evidenceLedger.js';
 import { logEvent } from '../lib/audit.js';
+import { getMedicalDocumentStorageStatus, uploadMedicalDocument } from '../lib/medicalDocuments.js';
 
 export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 export const MAX_STORED_FILES = 40;
@@ -420,7 +421,27 @@ export default function FileIntelligenceWorkspace() {
   const [notice, setNotice] = useState('');
   const [pendingDeleteId, setPendingDeleteId] = useState(null);
   const [compareOpen, setCompareOpen] = useState(false);
+  const [storeOriginals, setStoreOriginals] = useState(false);
+  const [storageStatus, setStorageStatus] = useState({ enabled: false, loading: true });
   const ingestInFlightRef = useRef(false);
+
+  useEffect(() => {
+    let active = true;
+    if (!auth?.user?.user_id) {
+      setStorageStatus({ enabled: false, loading: false });
+      setStoreOriginals(false);
+      return () => { active = false; };
+    }
+    setStorageStatus({ enabled: false, loading: true });
+    getMedicalDocumentStorageStatus()
+      .then((result) => {
+        if (active) setStorageStatus({ enabled: result?.enabled === true, loading: false });
+      })
+      .catch(() => {
+        if (active) setStorageStatus({ enabled: false, loading: false });
+      });
+    return () => { active = false; };
+  }, [auth?.user?.user_id]);
 
   const ownerKey = ownerKeyFor(auth?.user?.user_id);
   const allFiles = appData.researchWorkspace?.files ?? [];
@@ -495,6 +516,7 @@ export default function FileIntelligenceWorkspace() {
     }
 
     const added = [];
+    let privateStoredCount = 0;
     for (let index = 0; index < accepted.length; index += 1) {
       const file = accepted[index];
       setProgress({ current: index + 1, total: accepted.length, name: file.name });
@@ -505,6 +527,15 @@ export default function FileIntelligenceWorkspace() {
         nextErrors.push(`${file.name}: ${analysis.error}`);
         continue;
       }
+      let privateDocument = null;
+      if (storeOriginals) {
+        try {
+          privateDocument = await uploadMedicalDocument(file, appData.activeProfileId);
+          privateStoredCount += 1;
+        } catch (error) {
+          nextErrors.push(`${file.name}: local analysis was saved, but private original storage failed: ${error.message}`);
+        }
+      }
       const id = newId();
       const record = {
         id,
@@ -514,6 +545,8 @@ export default function FileIntelligenceWorkspace() {
         uploadedAt: new Date().toISOString(),
         ownerKey,
         ownerProfileId: appData.activeProfileId ?? null,
+        medicalDocumentId: privateDocument?.id ?? null,
+        privateStorageStatus: privateDocument ? 'stored-pending-review' : 'not-uploaded',
         parserVersion: analysis.parserVersion ?? FILE_PARSER_VERSION,
         analysis: compactAnalysis(analysis),
       };
@@ -552,11 +585,11 @@ export default function FileIntelligenceWorkspace() {
     setErrors(nextErrors);
     ingestInFlightRef.current = false;
     if (added.length) {
-      setNotice(`${added.length} file(s) analysed and registered as an evidence source.`);
+      setNotice(`${added.length} file(s) analysed and registered as an evidence source.${privateStoredCount ? ` ${privateStoredCount} original(s) stored in private medical documents.` : ''}`);
       setSelectedIds((previous) => [...new Set([...previous, ...added])]);
       setActiveId(added[0]);
     }
-  }, [appData, files.length, ownerKey]);
+  }, [appData, files.length, ownerKey, storeOriginals]);
 
   const onDrop = (event) => {
     event.preventDefault();
@@ -634,6 +667,26 @@ export default function FileIntelligenceWorkspace() {
           >
             Choose files
           </button>
+          <div style={{ marginTop: 12, textAlign: 'left' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: 8, justifyContent: 'center' }}>
+              <input
+                type="checkbox"
+                checked={storeOriginals}
+                onChange={(event) => setStoreOriginals(event.target.checked)}
+                disabled={!storageStatus.enabled || !auth?.user?.user_id || !appData.activeProfileId || Boolean(progress)}
+              />
+              <span>Also store original files in private medical documents</span>
+            </label>
+            <p className="fact-note" style={{ margin: '6px 0 0' }}>
+              {storageStatus.loading
+                ? 'Checking private storage availability…'
+                : !storageStatus.enabled
+                  ? 'Private storage is not configured yet. Original files will not be uploaded.'
+                  : !appData.activeProfileId
+                    ? 'Select an active patient profile to link originals securely.'
+                    : 'Optional: selected originals will be uploaded and linked to the active profile. Upload only documents you are authorized to store. Server-side extraction and malware scanning are not enabled yet.'}
+            </p>
+          </div>
           {progress && (
             <div style={{ marginTop: 12 }} aria-live="polite">
               <p className="fact-note" style={{ margin: '0 0 4px' }}>
