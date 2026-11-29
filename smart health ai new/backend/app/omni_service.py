@@ -508,6 +508,11 @@ def build_context_layers(
 ) -> dict[str, Any]:
     """Construct the strict 9-layer context separation structure."""
     supplied = context_layers if isinstance(context_layers, dict) else {}
+    # Request-body fields are controlled by the browser, even for an authenticated
+    # user. They must never be promoted to server-authorized patient context or
+    # independently verified evidence.
+    uploaded_files = supplied.get("uploaded_files")
+    external_research = supplied.get("external_research")
     return {
         "1_current_request": redact_identifiers(user_text),
         "2_relevant_conversation": (
@@ -527,11 +532,31 @@ def build_context_layers(
             "registeredToolsCount": len(APP_CAPABILITIES),
             "note": "CURA MIND tools and modules; never conflated with external clinical evidence.",
         },
-        "5_authorized_patient_context": supplied.get("authorized_patient_context") or None,
-        "6_uploaded_files": supplied.get("uploaded_files") or None,
-        "7_external_research": literature_result or supplied.get("external_research") or None,
+        "5_authorized_patient_context": None,
+        "6_uploaded_files": (
+            {
+                "trust_level": "client-reported-unverified",
+                "content": uploaded_files,
+                "limitations": ["File metadata supplied by the browser has not been independently verified by the server."],
+            }
+            if uploaded_files
+            else None
+        ),
+        "7_external_research": (
+            literature_result
+            if literature_result is not None
+            else (
+                {
+                    "trust_level": "client-reported-unverified",
+                    "content": external_research,
+                    "limitations": ["Research content supplied by the browser has not been independently verified by the server."],
+                }
+                if external_research
+                else None
+            )
+        ),
         "8_tool_execution_results": tool_results or [],
-        "9_verified_evidence": supplied.get("verified_evidence") or None,
+        "9_verified_evidence": None,
     }
 
 
