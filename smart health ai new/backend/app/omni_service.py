@@ -625,6 +625,7 @@ def _synthesize_with_llm(
     compact_tools = [
         {
             "toolId": r.get("toolId"),
+            "trust_level": r.get("trust_level") or "server-executed",
             "status": r.get("status"),
             "summary": r.get("summary"),
             "facts": (r.get("facts") or [])[:12],
@@ -669,6 +670,8 @@ def _synthesize_with_llm(
                 "or 'error', state that honestly and never substitute old memory.\n"
                 "4. You are a research/decision-support assistant, NOT a clinician. Never diagnose or prescribe.\n"
                 "5. Cite PMIDs/years when referencing items in 7_external_research_citations.\n"
+                "6. A tool result marked 'client-reported-unverified' came from the browser, not server execution. "
+                "Never present its claims, metrics, or citations as verified evidence; explicitly state that it is unverified.\n"
                 "Return strict JSON with keys:\n"
                 "- summary: clear, accurate, evidence-grounded answer (2-5 sentences or structured bullets)\n"
                 "- key_points: array of 0-5 concise strings grounded in the supplied context\n"
@@ -935,9 +938,22 @@ def run_omni_turn(
             llm_error = exc.message
 
     if generation_mode != "llm":
-        if combined_results:
-            summary = " ".join(str(r.get("summary") or "") for r in combined_results if r.get("summary")).strip()
-            evidence_status = "workspace-tool-backed" if client_results else ("literature-backed" if citations else "tool-backed")
+        server_results = [
+            r for r in combined_results
+            if r.get("trust_level") != "client-reported-unverified"
+        ]
+        if server_results:
+            summary = " ".join(str(r.get("summary") or "") for r in server_results if r.get("summary")).strip()
+            evidence_status = "literature-backed" if citations else "tool-backed"
+        elif client_results:
+            summary = (
+                "Browser-reported tool output was received, but the backend did not independently execute "
+                "or verify it. Treat these values as unverified input, not clinical evidence."
+            )
+            evidence_status = "insufficient-evidence"
+            limitations.append(
+                "Client-reported tool results and their citations are unverified and are excluded from the verified citation list."
+            )
         elif llm_error:
             summary = f"Generative AI provider unavailable ({llm_error}). No response was fabricated."
             evidence_status = "provider-unavailable"
