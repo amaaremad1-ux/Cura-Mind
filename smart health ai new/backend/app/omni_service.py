@@ -751,7 +751,17 @@ def run_omni_turn(
         }
 
     adapter = resolve_provider(cfg, transport=transport)
-    client_results = [r for r in (client_tool_results or []) if isinstance(r, dict)]
+    client_results = [
+        {
+            **r,
+            "trust_level": "client-reported-unverified",
+            "limitations": list(r.get("limitations") or []) + [
+                "This result was supplied by the browser and was not independently executed or verified by the server."
+            ],
+        }
+        for r in (client_tool_results or [])
+        if isinstance(r, dict)
+    ]
     client_tool_ids = [str(r.get("toolId")) for r in client_results if r.get("toolId")]
     has_files = bool(file_ids or (context_layers or {}).get("uploaded_files"))
     has_patient_ctx = bool((context_layers or {}).get("authorized_patient_context"))
@@ -878,6 +888,8 @@ def run_omni_turn(
     citations: list[dict[str, Any]] = []
     seen_cites: set[str] = set()
     for r in combined_results:
+        if r.get("trust_level") == "client-reported-unverified":
+            continue
         for c in r.get("citations") or []:
             key = f"{c.get('url') or ''}|{c.get('title') or ''}"
             if key not in seen_cites:
