@@ -866,7 +866,9 @@ def run_omni_turn(
         tools_to_run.append("literature.search")
 
     for tid in tools_to_run:
-        if tid in client_tool_ids or tid not in backend_tool_ids:
+        # A browser-reported toolId cannot suppress execution of a server-owned
+        # tool such as literature.search or the registry/evidence endpoints.
+        if tid not in backend_tool_ids:
             continue
         query = plan.get("literature_query") or effective_text
         res_obj = _deterministic_backend_tool(tid, query, resolved_conv["history"], transport)
