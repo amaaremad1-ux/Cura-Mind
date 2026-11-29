@@ -10,9 +10,11 @@ on:
 permissions:
   contents: read
 
+# Give each CI run its own group. A still-running browser/build job from
+# an earlier commit must not hold a newer PR validation in the pending state.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.run_id }}
+  cancel-in-progress: false
 
 jobs:
   backend:
