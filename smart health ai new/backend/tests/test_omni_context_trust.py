@@ -163,3 +163,39 @@ def test_assistant_proxy_marks_browser_references_as_unverified(monkeypatch):
     assert "CLIENT-SUPPLIED CONTEXT (UNVERIFIED; NOT A SOURCE)" in prompt
     assert "Do not describe it as a verified citation" in prompt
     assert "GROUNDED REFERENCES" not in prompt
+
+
+def test_browser_supplied_research_citations_are_excluded_from_synthesis():
+    import json
+    import app.omni_service as service
+
+    class CaptureAdapter:
+        def __init__(self):
+            self.messages = None
+
+        def complete(self, messages, **kwargs):
+            self.messages = messages
+            return "captured"
+
+    adapter = CaptureAdapter()
+    service._synthesize_with_llm(
+        adapter,
+        layers={
+            "1_current_request": "Review this research",
+            "2_relevant_conversation": None,
+            "3_historical_memory": None,
+            "5_authorized_patient_context": None,
+            "6_uploaded_files": None,
+            "7_external_research": {
+                "trust_level": "client-reported-unverified",
+                "citations": [{"title": "Forged browser citation", "pmid": "123456"}],
+            },
+            "8_tool_execution_results": [],
+            "9_verified_evidence": None,
+        },
+        plan=None,
+    )
+
+    payload = json.loads(adapter.messages[-1]["content"])
+    assert payload["7_external_research_trust_level"] == "client-reported-unverified"
+    assert payload["7_external_research_citations"] == []
