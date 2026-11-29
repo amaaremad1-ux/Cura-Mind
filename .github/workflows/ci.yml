@@ -90,6 +90,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+      pull-requests: read
     defaults:
       run:
         working-directory: smart health ai new
