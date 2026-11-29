@@ -86,8 +86,21 @@ class OmniAssistantRequest(StrictOmniModel):
     knowledge_references: str | None = Field(default=None, max_length=4000)
 
 
-@router.get("/health", summary="Check OMNI LLM provider configuration and telemetry")
-def omni_health(probe: bool = Query(default=False)):
+@router.get("/health", summary="Check OMNI service health")
+def omni_health(
+    probe: bool = Query(default=False),
+    current_user: User | None = Depends(get_optional_current_user),
+):
+    # Public callers receive only a generic liveness response. Provider names,
+    # model configuration, usage telemetry, and live upstream probes are
+    # operational details and must not be exposed to unauthenticated clients.
+    if current_user is None:
+        if probe:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication is required for a live provider probe.",
+            )
+        return {"status": "ok"}
     return provider_health_report(probe=probe)
 
 
