@@ -635,23 +635,29 @@ def _synthesize_with_llm(
         for r in (layers.get("8_tool_execution_results") or [])
     ]
     ext_lit = layers.get("7_external_research") or {}
-    compact_citations = [
-        {
-            "title": c.get("title"),
-            "journal": c.get("journal"),
-            "year": c.get("year"),
-            "pmid": c.get("pmid"),
-            "doi": c.get("doi"),
-            "source": c.get("source"),
-        }
-        for c in (ext_lit.get("citations") or [])[:6]
-    ]
+    external_research_trust = ext_lit.get("trust_level") or "server-retrieved"
+    compact_citations = (
+        [
+            {
+                "title": c.get("title"),
+                "journal": c.get("journal"),
+                "year": c.get("year"),
+                "pmid": c.get("pmid"),
+                "doi": c.get("doi"),
+                "source": c.get("source"),
+            }
+            for c in (ext_lit.get("citations") or [])[:6]
+        ]
+        if external_research_trust != "client-reported-unverified"
+        else []
+    )
     payload = {
         "1_current_request": layers["1_current_request"],
         "2_relevant_follow_up_context": layers["2_relevant_conversation"],
         "3_explicit_session_history": layers["3_historical_memory"],
         "5_authorized_patient_context": layers["5_authorized_patient_context"],
         "6_uploaded_files": layers["6_uploaded_files"],
+        "7_external_research_trust_level": external_research_trust,
         "7_external_research_citations": compact_citations,
         "8_tool_execution_results": compact_tools,
         "9_verified_evidence": layers["9_verified_evidence"],
@@ -672,6 +678,8 @@ def _synthesize_with_llm(
                 "5. Cite PMIDs/years when referencing items in 7_external_research_citations.\n"
                 "6. A tool result marked 'client-reported-unverified' came from the browser, not server execution. "
                 "Never present its claims, metrics, or citations as verified evidence; explicitly state that it is unverified.\n"
+                "7. External research citations are usable as evidence only when 7_external_research_trust_level is not "
+                "'client-reported-unverified'. Browser-supplied citations are not sources and must not be cited.\n"
                 "Return strict JSON with keys:\n"
                 "- summary: clear, accurate, evidence-grounded answer (2-5 sentences or structured bullets)\n"
                 "- key_points: array of 0-5 concise strings grounded in the supplied context\n"
