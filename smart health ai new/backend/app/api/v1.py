@@ -852,12 +852,14 @@ from .registry import router as registry_router  # noqa: E402
 from .workflows import router as workflows_router  # noqa: E402
 from .orchestration import router as orchestration_router  # noqa: E402
 from .omni_ai import router as omni_ai_router  # noqa: E402
+from .medical_documents import router as medical_documents_router  # noqa: E402
 
 router.include_router(app_state_router)
 router.include_router(registry_router)
 router.include_router(workflows_router)
 router.include_router(orchestration_router)
 router.include_router(omni_ai_router)
+router.include_router(medical_documents_router)
 
 # T0: single exported router consumed by app.main
 api_router = router
