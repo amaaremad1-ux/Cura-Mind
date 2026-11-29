@@ -1269,10 +1269,32 @@ def run_execution(db: Session, user: User, execution: OmniExecution) -> dict[str
         if execution.status in {"completed", "partially_completed", "blocked", "failed", "cancelled"}:
             return _public_execution(execution)
         raise OrchestrationError("execution_already_running", "This execution is already running.")
-    execution.status = "running"
-    execution.started_at = datetime.now(timezone.utc)
-    execution.updated_at = execution.started_at
-    db.add(execution)
+
+    # Claim the queued execution atomically. Two requests can both load the
+    # same queued row before either commits; a normal ORM assignment would let
+    # both requests execute every tool and persist duplicate side effects.
+    started_at = datetime.now(timezone.utc)
+    claimed = db.execute(
+        update(OmniExecution)
+        .where(
+            OmniExecution.id == execution.id,
+            OmniExecution.status == "queued",
+        )
+        .values(
+            status="running",
+            started_at=started_at,
+            updated_at=started_at,
+        )
+        .execution_options(synchronize_session=False)
+    )
+    if claimed.rowcount != 1:
+        db.rollback()
+        db.refresh(execution)
+        if execution.status in {"completed", "partially_completed", "blocked", "failed", "cancelled"}:
+            return _public_execution(execution)
+        raise OrchestrationError("execution_already_running", "This execution is already running.")
+
+    db.refresh(execution)
     _audit(db, user, action="omni.execution_started", execution=execution, details={"workflow_key": execution.workflow_key})
     db.commit()
     context = _execution_context(db, execution, user)
