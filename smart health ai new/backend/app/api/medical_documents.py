@@ -96,6 +96,20 @@ def _require_storage_config() -> tuple[str, str, str]:
     return base, key, bucket
 
 
+async def _storage_bucket_ready() -> bool:
+    try:
+        base, key, bucket = _require_storage_config()
+    except HTTPException:
+        return False
+    url = f"{base}/storage/v1/bucket/{quote(bucket, safe='')}"
+    try:
+        async with httpx.AsyncClient(timeout=httpx.Timeout(5.0)) as client:
+            response = await client.get(url, headers=_storage_headers(key))
+        return response.status_code == 200
+    except httpx.RequestError:
+        return False
+
+
 def _storage_headers(key: str, content_type: str | None = None) -> dict[str, str]:
     headers = {
         "apikey": key,
@@ -239,6 +253,18 @@ def _owned_document_query(db: Session, user: User):
     return query
 
 
+
+@router.get("/storage-status", summary="Check whether private document storage is ready")
+async def medical_document_storage_status(
+    current_user: User = Depends(get_current_active_user),
+):
+    _require_non_guest(current_user)
+    return {
+        "enabled": await _storage_bucket_ready(),
+        "max_file_bytes": max(1, min(int(settings.MEDICAL_DOCUMENT_MAX_BYTES), _HARD_MAX_BYTES)),
+    }
+
+
 @router.post("", status_code=status.HTTP_201_CREATED, summary="Store an original document in private storage")
 async def upload_medical_document(
     patient_profile_id: str = Form(...),
@@ -266,7 +292,7 @@ async def upload_medical_document(
     document = MedicalDocument(
         id=document_id,
         patient_profile_id=str(profile.id),
-        document_type=(document_type or "medical_document").strip()[:80],
+        document_type=(document_type or "").strip()[:80] or "medical_document",
         file_name=filename,
         content_type=content_type,
         object_key=object_key,
