@@ -48,7 +48,7 @@ medical documents.
 This release stores original bytes only. It does **not** perform malware
 scanning, OCR, PDF/DOCX/XLSX extraction, waveform decoding, clinical parsing,
 or automatic OMNI ingestion. The document stays in \`pending\` status and
-must be reviewed. Existing File Intelligence parsing remains browser-local.
+must be reviewed. The File Intelligence workspace includes an explicit opt-in checkbox for storing originals against the active patient profile when the private bucket is reachable. Existing text/table extraction remains browser-local.
 Do not upload identifiable patient information until the bucket and backend
 secrets are configured, access is verified, and the deployment's privacy and
 retention requirements have been reviewed. Use synthetic or de-identified
