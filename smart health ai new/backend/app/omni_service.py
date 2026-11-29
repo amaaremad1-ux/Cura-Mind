@@ -1042,7 +1042,13 @@ def run_assistant_proxy(
         "list red flags when relevant, and end with a reminder to consult a qualified clinician."
     )
     if knowledge_references:
-        system_prompt += f"\n\nGROUNDED REFERENCES:\n{knowledge_references[:2000]}"
+        system_prompt += (
+            "\\n\\nCLIENT-SUPPLIED CONTEXT (UNVERIFIED; NOT A SOURCE):\\n"
+            "The following text was provided by the browser and has not been independently checked. "
+            "Do not describe it as a verified citation, clinical guideline, or authoritative source. "
+            "If it conflicts with established knowledge, state the uncertainty.\\n"
+            f"{knowledge_references[:2000]}"
+        )
 
     if image_base64 and adapter.name == "openai":
         user_content: Any = [
