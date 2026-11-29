@@ -764,7 +764,9 @@ def run_omni_turn(
     ]
     client_tool_ids = [str(r.get("toolId")) for r in client_results if r.get("toolId")]
     has_files = bool(file_ids or (context_layers or {}).get("uploaded_files"))
-    has_patient_ctx = bool((context_layers or {}).get("authorized_patient_context"))
+    # No browser-supplied field establishes patient authorization. A future
+    # server-side profile lookup may set this only after ownership checks.
+    has_patient_ctx = False
 
     total_usage = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
     llm_error: str | None = None
