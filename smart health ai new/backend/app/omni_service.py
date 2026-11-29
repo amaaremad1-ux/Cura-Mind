@@ -1043,10 +1043,10 @@ def run_assistant_proxy(
     )
     if knowledge_references:
         system_prompt += (
-            "\\n\\nCLIENT-SUPPLIED CONTEXT (UNVERIFIED; NOT A SOURCE):\\n"
+            "\n\nCLIENT-SUPPLIED CONTEXT (UNVERIFIED; NOT A SOURCE):\n"
             "The following text was provided by the browser and has not been independently checked. "
             "Do not describe it as a verified citation, clinical guideline, or authoritative source. "
-            "If it conflicts with established knowledge, state the uncertainty.\\n"
+            "If it conflicts with established knowledge, state the uncertainty.\n"
             f"{knowledge_references[:2000]}"
         )
 
