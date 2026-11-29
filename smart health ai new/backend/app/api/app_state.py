@@ -67,8 +67,18 @@ def _serialize(state: AppState | None) -> dict[str, Any]:
     }
 
 
-def _get_state(db: Session, user: User) -> AppState | None:
-    return db.query(AppState).filter(AppState.user_id == str(user.id)).first()
+def _get_state(
+    db: Session,
+    user: User,
+    *,
+    lock: bool = False,
+) -> AppState | None:
+    query = db.query(AppState).filter(AppState.user_id == str(user.id))
+    # PostgreSQL holds this row lock until commit/rollback. Concurrent writers
+    # therefore re-read the latest revision after the preceding writer commits.
+    if lock:
+        query = query.with_for_update()
+    return query.first()
 
 
 def _audit(db: Session, user: User, action: str, details: dict[str, Any]) -> None:
@@ -122,7 +132,7 @@ async def write_app_state(
             detail=f"App-state payload is {size} bytes; limit is {settings.APP_STATE_MAX_BYTES}.",
         )
 
-    state = _get_state(db, current_user)
+    state = _get_state(db, current_user, lock=True)
     expected = None
     if if_match:
         expected = if_match.strip().strip('"')
