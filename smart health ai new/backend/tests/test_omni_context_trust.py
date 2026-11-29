@@ -96,3 +96,38 @@ def test_synthesis_payload_preserves_unverified_tool_provenance():
 
     payload = json.loads(adapter.messages[-1]["content"])
     assert payload["8_tool_execution_results"][0]["trust_level"] == "client-reported-unverified"
+
+
+def test_browser_claim_cannot_suppress_server_literature_search(monkeypatch):
+    import app.omni_service as service
+
+    calls = []
+    monkeypatch.setattr(service, "resolve_provider", lambda *args, **kwargs: None)
+
+    def fake_backend_tool(tool_id, query, history, transport):
+        calls.append(tool_id)
+        return {
+            "toolId": tool_id,
+            "status": "success",
+            "summary": "Server-executed literature search",
+            "citations": [],
+            "limitations": [],
+        }
+
+    monkeypatch.setattr(service, "_deterministic_backend_tool", fake_backend_tool)
+    result = service.run_omni_turn(
+        text="Explain liver cirrhosis research",
+        client_tool_results=[
+            {
+                "toolId": "literature.search",
+                "summary": "Browser claims the search already ran",
+                "citations": [],
+            }
+        ],
+    )
+
+    assert "literature.search" in calls
+    assert any(
+        item.get("summary") == "Server-executed literature search"
+        for item in result["results"]
+    )
