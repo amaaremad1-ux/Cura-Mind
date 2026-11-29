@@ -172,3 +172,78 @@ export async function requestJson(url, options = {}) {
 
   return parsed;
 }
+
+
+/**
+ * Perform a multipart request without setting Content-Type manually; the
+ * browser must add the FormData boundary. Cookies and CSRF behavior match
+ * requestJson so private document uploads use the same Cura Mind session.
+ */
+export async function requestMultipart(url, formData, options = {}) {
+  const {
+    fetchImpl = typeof fetch === 'function' ? fetch : null,
+    method = 'POST',
+    headers,
+    timeoutMs = 60_000,
+  } = options;
+
+  if (!fetchImpl) throw new Error('fetch is unavailable in this environment');
+  if (!(formData instanceof FormData)) throw new TypeError('A FormData body is required');
+
+  const verb = String(method || 'POST').toUpperCase();
+  const requestHeaders = { Accept: 'application/json', ...(headers || {}) };
+  if (!SAFE_METHODS.has(verb)) {
+    const csrf = readCookie(CSRF_COOKIE_NAME);
+    if (csrf && !requestHeaders[CSRF_HEADER_NAME]) {
+      requestHeaders[CSRF_HEADER_NAME] = csrf;
+    }
+  }
+
+  const controller =
+    typeof AbortController === 'function' ? new AbortController() : null;
+  const timer =
+    controller && timeoutMs > 0
+      ? setTimeout(() => controller.abort(), timeoutMs)
+      : null;
+
+  let response;
+  try {
+    response = await fetchImpl(resolveRequestUrl(url), {
+      method: verb,
+      credentials: 'include',
+      headers: requestHeaders,
+      body: formData,
+      signal: controller?.signal,
+    });
+  } catch (error) {
+    if (error?.name === 'AbortError') {
+      throw new ApiError(0, 'The upload timed out. Check the API service and retry.', {
+        code: 'timeout',
+      });
+    }
+    throw new ApiError(0, error?.message || 'The API could not be reached.', {
+      code: 'network',
+    });
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+
+  const text = await response.text();
+  let parsed = null;
+  if (text) {
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      parsed = text;
+    }
+  }
+
+  if (!response.ok) {
+    const fallback = response.statusText || 'Request failed';
+    throw new ApiError(response.status, detailFromBody(parsed, fallback), {
+      body: parsed,
+      code: codeFromBody(parsed),
+    });
+  }
+  return parsed;
+}
