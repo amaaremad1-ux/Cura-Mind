@@ -1,12 +1,13 @@
 """Smart Health AI Database Session Management."""
 
 import os
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker, Session
 from importlib import import_module
 from typing import Generator
 
 from app.core.config import Settings, settings
+from app.db.database_url import normalize_database_url
 
 
 def sql_echo_enabled(config: Settings = settings) -> bool:
@@ -18,9 +19,10 @@ def sql_echo_enabled(config: Settings = settings) -> bool:
     )
 
 
-# Determine if SQLite and add connect_args for compatibility
+# Normalize PostgreSQL URLs before passing them to SQLAlchemy. psycopg 3 is the
+# declared driver, so plain postgresql:// must not select the psycopg2 dialect.
 connect_args = {}
-database_uri = settings.SQLALCHEMY_DATABASE_URI
+database_uri = normalize_database_url(settings.SQLALCHEMY_DATABASE_URI)
 
 if database_uri.startswith("sqlite"):
     # SQLite needs check_same_thread=False for FastAPI
@@ -31,7 +33,8 @@ if database_uri.startswith("sqlite"):
         db_path = os.path.join(os.getcwd(), db_path)
     database_uri = f"sqlite:///{db_path}"
 
-# Create engine
+# SQLAlchemy engine creation is the point where DATABASE_URL reaches the driver.
+# Never log database_uri: it may contain a password.
 engine = create_engine(
     database_uri,
     pool_pre_ping=True,

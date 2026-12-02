@@ -24,6 +24,7 @@ if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
 from app.core.config import settings  # noqa: E402
+from app.db.database_url import normalize_database_url  # noqa: E402
 from app.models import SQLModel  # noqa: E402  (registers every table)
 
 config = context.config
@@ -31,12 +32,11 @@ config = context.config
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
 
-# One source of truth: the application's DATABASE_URL. Alembic.ini's URL is a
-# placeholder so a developer cannot accidentally migrate the wrong database
-# because of a stale checked-in password.
-database_url = os.environ.get("DATABASE_URL") or settings.SQLALCHEMY_DATABASE_URI
-if not database_url:
-    raise RuntimeError("DATABASE_URL is not configured")
+# One source of truth: the application's DATABASE_URL. Normalize its driver
+# before Alembic's SQLAlchemy engine is created; never log this value.
+database_url = normalize_database_url(
+    os.environ.get("DATABASE_URL") or settings.SQLALCHEMY_DATABASE_URI
+)
 config.set_main_option("sqlalchemy.url", database_url.replace("%", "%%"))
 
 target_metadata = SQLModel.metadata
