@@ -64,6 +64,17 @@ def test_query_parameters_and_ssl_options_are_preserved():
     assert parsed.query == {"sslmode": "require", "application_name": "cura"}
 
 
+def test_valid_ipv6_database_host_is_accepted():
+    result = normalize_database_url(
+        "postgresql://app_user:local-test@[2001:db8::1]:5432/cura"
+    )
+    parsed = make_url(result)
+
+    assert parsed.host == "2001:db8::1"
+    assert parsed.port == 5432
+    assert parsed.drivername == "postgresql+psycopg"
+
+
 def test_non_postgresql_url_is_returned_unchanged():
     url = "sqlite:///./smarthealth.db?mode=ro"
 
@@ -76,8 +87,18 @@ def test_missing_or_blank_database_url_is_rejected():
             normalize_database_url(value)
 
 
-def test_malformed_postgresql_url_is_rejected_without_disclosing_it():
+@pytest.mark.parametrize(
+    "database_url",
+    [
+        "postgresql://user:secret@[malformed/cura",
+        "postgresql:///cura",
+        "postgresql://user:secret@db.example.test:bad/cura",
+        "postgresql://user:secret@db.example.test:70000/cura",
+    ],
+)
+def test_malformed_postgresql_url_is_rejected_without_disclosing_it(database_url):
     with pytest.raises(ValueError, match="DATABASE_URL") as error:
-        normalize_database_url("postgresql://[malformed")
+        normalize_database_url(database_url)
 
-    assert "malformed" not in str(error.value)
+    assert "secret" not in str(error.value)
+    assert database_url not in str(error.value)
