@@ -56,7 +56,7 @@ def normalize_database_url(database_url: str | URL | None) -> str:
             raise ValueError("DATABASE_URL must be configured")
         try:
             parsed = make_url(database_url)
-        except ArgumentError:
+        except (ArgumentError, ValueError):
             raise ValueError("DATABASE_URL is invalid") from None
     else:
         raise ValueError("DATABASE_URL must be a URL string")
